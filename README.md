@@ -8,12 +8,12 @@ Your study year at a glance, inside [LearnHarness](https://github.com/amosblomqv
 
 - 🟩 **Year grid** of your study days. Hover a day for the details, click it to jump to its sessions.
 - 🔥 **Streaks, totals and a daily goal** you set in minutes.
-- 🌈 **Gradients and shapes:** Chroma, Sunset and more, your own colours, or Random polygons.
+- 🌈 **Gradients and shapes:** Chroma, Sunset and more, your own colours, or rough rock-like polygons.
 - 🧠 **About you:** facts and charts that grow as you study.
 - ⚙️ **Everything is optional:** pick what shows, how it looks, and 12-hour or 24-hour times.
 - 🔒 **Stays on your computer.** No network, and it never changes your sessions.
 
-![The same grid with Random shapes and a Sunset gradient running corner to corner](docs/images/random.png)
+![The same grid with the Polygons shape, rough rock-like shapes, and a Sunset gradient running corner to corner](docs/images/polygons.png)
 
 *Pictures on this page are drawn from the plugin's real output with made-up sample data. Your page uses your app's own theme and fonts.*
 
@@ -57,7 +57,7 @@ Everything below is detail. You don't need it to use the plugin.
 - **Daily goal:** set any number of active minutes a day, up to 12 hours. Days that met it can show an outline, the darkest shade, a small dot or nothing, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
 - **Shade by time or goal:** colour days by how long you were active, or by how close each day came to your goal, so days that met it get the full colour.
 - **Gradients:** blend colours across the grid. Squares still get darker the more you study, so the gradient sets the colour and your activity sets the depth.
-- **Random shapes:** every day gets its own polygon (triangles, stars, crosses, hexagons and more). A day keeps the same shape every time you open the page.
+- **Polygons:** every day is a rough polygon, like a small rock, with its own corners and angles. A day keeps the same shape every time you open the page.
 - **About you:** facts that grow as you study, such as active time, words written, questions answered and when you tend to study.
 - **Rhythm charts:** activity by weekday and by hour of day.
 
@@ -73,7 +73,7 @@ Click **Customize** in the toolbar, or open **Settings** and pick **Activity hea
 
 | Group | What you can change |
 | --- | --- |
-| **Look** | Colour (nine presets or any colour from the picker), gradient, square shape (rounded, square, circle, random), size (small, medium, large), first day of the week, and time format (24-hour or 12-hour) |
+| **Look** | Colour (nine presets or any colour from the picker), gradient, square shape (rounded, square, circle, polygons), size (small, medium, large), first day of the week, and time format (24-hour or 12-hour) |
 | **Shading** | Shade by actions, active time or progress to your daily goal, how quickly squares fill, and which sessions count |
 | **Daily goal** | Minutes a day (0 turns it off, up to 720), and how days that met it look: outline, full colour, small dot or no mark |
 | **Sections** | The quick controls in the toolbar, the stat tiles, legend, About you, each rhythm chart and the explanation at the bottom |
@@ -122,6 +122,7 @@ An **action** is a message you sent, a question you asked in the side helper, a 
 
 - **Reads** your saved sessions and the size of your knowledge graph, on your own computer.
 - **Never changes** your sessions, graph or app settings.
+- **Stays light:** it only works while its page is open, and after your first visit it re-reads only the sessions that changed.
 - **Writes one file**, `plugins/activity-heatmap/data/prefs.json`, with your choices. It is replaced in one step, so a crash can't leave it half written, and a file it can't read is set aside rather than deleted.
 - **Makes no network requests.** Nothing leaves your computer.
 - **Counts words, never copies them.** The page only receives timestamps and counts.

@@ -24,8 +24,8 @@ const isGoal = (value) => Number.isInteger(value) && value >= 0 && value <= GOAL
 const GOAL_MARKS = ["outline", "fill", "dot", "none"];
 const SCALES = ["light", "standard", "heavy"];
 const WEEK_STARTS = ["monday", "sunday"];
-// "random" gives each day its own polygon.
-const SHAPES = ["rounded", "square", "circle", "random"];
+// "polygons" gives each day its own rough, rock-like shape. Its first name was "random".
+const SHAPES = ["rounded", "square", "circle", "polygons"];
 const SIZES = ["small", "medium", "large"];
 // How times of day are written.
 const CLOCKS = ["24h", "12h"];
@@ -61,7 +61,8 @@ function mergePrefs(base, input) {
 	if (GOAL_MARKS.includes(input.goalMark)) next.goalMark = input.goalMark;
 	if (SCALES.includes(input.scale)) next.scale = input.scale;
 	if (WEEK_STARTS.includes(input.weekStart)) next.weekStart = input.weekStart;
-	if (SHAPES.includes(input.cellShape)) next.cellShape = input.cellShape;
+	const shape = input.cellShape === "random" ? "polygons" : input.cellShape;
+	if (SHAPES.includes(shape)) next.cellShape = shape;
 	if (SIZES.includes(input.cellSize)) next.cellSize = input.cellSize;
 	if (CLOCKS.includes(input.clock)) next.clock = input.clock;
 	if (GRADIENTS.includes(input.gradient)) next.gradient = input.gradient;
@@ -239,34 +240,53 @@ exports.activate = (ctx) => {
 		fs.renameSync(temp, prefsFile);
 		return next;
 	});
+	// Each session's rows are kept until that session changes, so a reload after a turn
+	// re-reads only the session that changed instead of every saved session.
+	const cache = new Map();
+	let graphCache = null, graphStamp = "", graphAt = 0;
 	ctx.handle("activity", () => {
 		const sessions = [];
 		const events = [];
 		const waits = [];
+		const seen = new Set();
+		let stamp = "";
 		for (const summary of ctx.learning.listSessions()) {
-			let record = null;
-			try { record = ctx.learning.getSession(summary.id); } catch { record = null; }
-			if (!record || !Array.isArray(record.messages)) continue;
+			if (!summary || typeof summary.id !== "string") continue;
+			const version = String(summary.updatedAt || "") + "|" + String(summary.messageCount ?? "");
+			stamp += summary.id + "@" + version + ";";
+			seen.add(summary.id);
+			let entry = cache.get(summary.id);
+			if (!entry || entry.version !== version || !summary.updatedAt) {
+				let record = null;
+				try { record = ctx.learning.getSession(summary.id); } catch { record = null; }
+				if (!record || !Array.isArray(record.messages)) { cache.delete(summary.id); continue; }
+				const rows = sessionEvents(record, 0);
+				entry = { version, rows, waits: replyWaits(record, rows, 0) };
+				cache.set(summary.id, entry);
+			}
 			const index = sessions.length;
-			const rows = sessionEvents(record, index);
-			for (const row of rows) events.push(row);
-			for (const wait of replyWaits(record, rows, index)) waits.push(wait);
-			const count = rows.length;
+			for (const row of entry.rows) events.push([row[0], index, row[2], row[3], row[4]]);
+			for (const wait of entry.waits) waits.push([wait[0], wait[1], index]);
 			sessions.push({
 				id: summary.id,
 				title: summary.title || "Untitled session",
 				kind: summary.kind === "practice" ? "practice" : "teach",
-				count,
+				count: entry.rows.length,
 			});
 		}
-		let graph = null;
-		try {
-			const snapshot = ctx.learning.graph();
-			graph = {
-				propositions: Array.isArray(snapshot.propositions) ? snapshot.propositions.length : 0,
-				chains: Array.isArray(snapshot.chains) ? snapshot.chains.length : 0,
-			};
-		} catch { graph = null; }
-		return { sessions, events, waits, graph };
+		for (const id of cache.keys()) if (!seen.has(id)) cache.delete(id);
+		// The graph grows from sessions, so it is counted again when a session changed, or after a minute.
+		if (graphCache === null || stamp !== graphStamp || Date.now() - graphAt > 60000) {
+			let graph = null;
+			try {
+				const snapshot = ctx.learning.graph();
+				graph = {
+					propositions: Array.isArray(snapshot.propositions) ? snapshot.propositions.length : 0,
+					chains: Array.isArray(snapshot.chains) ? snapshot.chains.length : 0,
+				};
+			} catch { graph = null; }
+			graphCache = { graph }; graphStamp = stamp; graphAt = Date.now();
+		}
+		return { sessions, events, waits, graph: graphCache.graph };
 	});
 };

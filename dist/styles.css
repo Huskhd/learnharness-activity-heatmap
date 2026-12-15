@@ -64,7 +64,7 @@
 .lh-heatmap .hm-cell { width: var(--hm-cell); height: var(--hm-cell); border-radius: 3px; background: var(--hm-fill, var(--hm-empty)); }
 .lh-heatmap .hm-grid .hm-cell { cursor: pointer; }
 .lh-heatmap .hm-grid .hm-cell:hover { outline: 1.5px solid var(--hm-muted); outline-offset: 1px; }
-/* Each shade is set as --hm-fill so the Random shape can paint it inside a polygon. */
+/* Each shade is set as --hm-fill so the Polygons shape can paint it inside a polygon. */
 .lh-heatmap .hm-l1 { --hm-fill: color-mix(in oklab, var(--hm-accent) 38%, transparent); }
 .lh-heatmap .hm-l2 { --hm-fill: color-mix(in oklab, var(--hm-accent) 52%, transparent); }
 .lh-heatmap .hm-l3 { --hm-fill: color-mix(in oklab, var(--hm-accent) 76%, transparent); }
@@ -170,27 +170,14 @@
 .hm-settings .hm-row-number { width: 5.5rem; text-align: right; }
 .hm-settings .hm-row:has(:disabled) { opacity: 0.45; }
 
-/* Random shape: the square stays as an invisible box (so outlines and focus
+/* Polygons shape: the square stays as an invisible box (so outlines and focus
    rings still work) and the shade is painted in a polygon on top. */
-.lh-heatmap.hm-shape-random .hm-cell { position: relative; isolation: isolate; border-radius: 0; background: transparent; }
-.lh-heatmap.hm-shape-random .hm-cell::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--hm-fill, var(--hm-empty)); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
-.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met { box-shadow: none; }
-.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met::before { inset: 2px; }
-.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met::after { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--foreground); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
-.lh-heatmap.hm-shape-random.hm-mark-dot .hm-cell.hm-goal-met::after { z-index: 2; }
-.lh-heatmap .hm-poly-0 { --hm-clip: 50% 4%, 96% 92%, 4% 92%; }
-.lh-heatmap .hm-poly-1 { --hm-clip: 50% 0, 100% 50%, 50% 100%, 0 50%; }
-.lh-heatmap .hm-poly-2 { --hm-clip: 50% 2%, 98% 38%, 80% 96%, 20% 96%, 2% 38%; }
-.lh-heatmap .hm-poly-3 { --hm-clip: 25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%; }
-.lh-heatmap .hm-poly-4 { --hm-clip: 30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%; }
-.lh-heatmap .hm-poly-5 { --hm-clip: 50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%; }
-.lh-heatmap .hm-poly-6 { --hm-clip: 33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%; }
-.lh-heatmap .hm-poly-7 { --hm-clip: 50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%; }
-.lh-heatmap .hm-poly-8 { --hm-clip: 50% 0, 90% 20%, 100% 62%, 75% 100%, 25% 100%, 0 62%, 10% 20%; }
-.lh-heatmap .hm-poly-9 { --hm-clip: 0 0, 60% 0, 100% 50%, 60% 100%, 0 100%, 40% 50%; }
-.lh-heatmap .hm-poly-10 { --hm-clip: 25% 0, 100% 0, 75% 100%, 0 100%; }
-.lh-heatmap .hm-poly-11 { --hm-clip: 4% 8%, 96% 8%, 50% 96%; }
-.lh-heatmap .hm-poly-12 { --hm-clip: 20% 10%, 80% 10%, 100% 90%, 0 90%; }
+.lh-heatmap.hm-shape-polygons .hm-cell { position: relative; isolation: isolate; border-radius: 0; background: transparent; }
+.lh-heatmap.hm-shape-polygons .hm-cell::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--hm-fill, var(--hm-empty)); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
+.lh-heatmap.hm-shape-polygons.hm-mark-outline .hm-cell.hm-goal-met { box-shadow: none; }
+.lh-heatmap.hm-shape-polygons.hm-mark-outline .hm-cell.hm-goal-met::before { inset: 2px; }
+.lh-heatmap.hm-shape-polygons.hm-mark-outline .hm-cell.hm-goal-met::after { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--foreground); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
+.lh-heatmap.hm-shape-polygons.hm-mark-dot .hm-cell.hm-goal-met::after { z-index: 2; }
 
 /* Gradient legend */
 .lh-heatmap .hm-gradient-strip, .hm-settings .hm-gradient-strip { display: inline-block; width: 2.25rem; height: 0.5rem; border-radius: 999px; }

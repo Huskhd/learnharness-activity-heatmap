@@ -37,28 +37,34 @@ const SCALES = [
 	{ key: "heavy", label: "Demanding", hint: "Squares need more activity to fill up" },
 ];
 const WEEK_STARTS = [{ key: "monday", label: "Monday" }, { key: "sunday", label: "Sunday" }];
-const SHAPES = [{ key: "rounded", label: "Rounded" }, { key: "square", label: "Square" }, { key: "circle", label: "Circle" }, { key: "random", label: "Random" }];
-/** Polygons for the Random shape, as clip-path points. Each day keeps the same one. */
-const POLYGONS = [
-	"50% 4%, 96% 92%, 4% 92%",
-	"50% 0, 100% 50%, 50% 100%, 0 50%",
-	"50% 2%, 98% 38%, 80% 96%, 20% 96%, 2% 38%",
-	"25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%",
-	"30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%",
-	"50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%",
-	"33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%",
-	"50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%",
-	"50% 0, 90% 20%, 100% 62%, 75% 100%, 25% 100%, 0 62%, 10% 20%",
-	"0 0, 60% 0, 100% 50%, 60% 100%, 0 100%, 40% 50%",
-	"25% 0, 100% 0, 75% 100%, 0 100%",
-	"4% 8%, 96% 8%, 50% 96%",
-	"20% 10%, 80% 10%, 100% 90%, 0 90%",
-];
-/** The polygon for a day: a fixed shuffle of its day number, so it never changes between visits. */
-const polygonOf = (n) => {
-	let h = Math.imul(n ^ 0x5bd1e995, 2654435761) >>> 0;
-	h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
-	return h % POLYGONS.length;
+const SHAPES = [{ key: "rounded", label: "Rounded" }, { key: "square", label: "Square" }, { key: "circle", label: "Circle" }, { key: "polygons", label: "Polygons" }];
+/** A small fixed random number generator, so a day's shape never changes. */
+const seeded = (seed) => () => {
+	seed = (seed + 0x6d2b79f5) | 0;
+	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const rockCache = new Map();
+/** A rough, rock-like polygon for one day: 5 to 9 corners at uneven angles and distances, as clip-path points. */
+const rockOf = (n) => {
+	let points = rockCache.get(n);
+	if (points) return points;
+	const random = seeded(Math.imul(n, 2654435761) ^ 0x5bd1e995);
+	const corners = 5 + Math.floor(random() * 5);
+	const step = (Math.PI * 2) / corners;
+	const turn = random() * Math.PI * 2;
+	const list = [];
+	for (let i = 0; i < corners; i++) {
+		const angle = turn + step * (i + (random() - 0.5) * 0.7);
+		const reach = 0.36 + random() * 0.14;
+		const x = Math.min(100, Math.max(0, 50 + Math.cos(angle) * reach * 100));
+		const y = Math.min(100, Math.max(0, 50 + Math.sin(angle) * reach * 100));
+		list.push(x.toFixed(1) + "% " + y.toFixed(1) + "%");
+	}
+	points = list.join(", ");
+	rockCache.set(n, points);
+	return points;
 };
 const CLOCKS = [{ key: "24h", label: "24-hour (14:30)" }, { key: "12h", label: "12-hour (2:30 PM)" }];
 /** Gradients across the grid. Presets may have more stops than your own (two to four). */
@@ -133,6 +139,8 @@ function mergePrefs(base, input) {
 	const next = { ...base, show: { ...base.show } };
 	if (Array.isArray(base.gradientStops)) next.gradientStops = [...base.gradientStops];
 	if (!input || typeof input !== "object") return next;
+	// The Polygons shape was first called "random".
+	if (input.cellShape === "random") input = { ...input, cellShape: "polygons" };
 	const pick = (field, list) => { if (list.includes(input[field])) next[field] = input[field]; };
 	pick("color", PREF_OPTIONS.COLORS); pick("filter", PREF_OPTIONS.FILTERS); pick("shade", PREF_OPTIONS.SHADES);
 	if (isGoal(input.goal)) next.goal = input.goal;
@@ -732,7 +740,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		if (!data) return;
 		const { filter, goal, goalMark, scale, weekStart, clock: timeFormat } = prefs;
 		const shade = effectiveShade(prefs);
-		const random = prefs.cellShape === "random";
+		const rocks = prefs.cellShape === "polygons";
 		const stops = gradientStopsOf(prefs);
 		const blend = stops ? blender(stops) : null;
 		const shown = (id) => isShown(prefs, id);
@@ -829,7 +837,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const level = met && goalMark === "fill" ? 4 : dayLevel(day, shade, scale, goal);
 			const cell = el("div", "hm-cell hm-l" + level, undefined, grid);
 			if (met) cell.classList.add("hm-goal-met");
-			if (random) cell.classList.add("hm-poly-" + polygonOf(dayNumber(key)));
+			if (rocks) cell.style.setProperty("--hm-clip", rockOf(dayNumber(key)));
 			if (blend) cell.style.setProperty("--hm-accent", blend(gradientPosition(prefs.gradientDirection,
 				{ dayOfYear, yearDays: yearLength, row: row - 2, column: column - 2, columns })));
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
@@ -854,7 +862,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const legendCell = (item, className, n) => {
 				const swatch = el("span", "hm-cell " + className, undefined, item);
 				swatch.setAttribute("aria-hidden", "true");
-				if (random) swatch.classList.add("hm-poly-" + (n * 3) % POLYGONS.length);
+				if (rocks) swatch.style.setProperty("--hm-clip", rockOf(1000 + n));
 				if (blend) swatch.style.setProperty("--hm-accent", blend(0.5));
 			};
 			for (let level = 0; level <= 4; level++) {
@@ -1080,8 +1088,8 @@ function settingsGroups(prefs, store) {
 	const groups = [
 		{ title: "Look", colour: true, rows: [
 			{ key: "cellShape", type: "dropdown", label: "Square shape", value: prefs.cellShape, options: options(SHAPES),
-				description: prefs.cellShape === "random" ? "Each day gets its own polygon, from triangles to stars. It stays the same every visit."
-					: "Rounded, sharp or round squares, or Random for a different polygon on each day.", onChange: (value) => save({ cellShape: value }) },
+				description: prefs.cellShape === "polygons" ? "Each day is a rough polygon, like a small rock. A day keeps its shape every visit."
+					: "Rounded, sharp or round squares, or Polygons for a rough rock-like shape on each day.", onChange: (value) => save({ cellShape: value }) },
 			{ key: "cellSize", type: "dropdown", label: "Square size", value: prefs.cellSize, options: options(SIZES),
 				description: "Bigger squares are easier to see. The year may need scrolling.", onChange: (value) => save({ cellSize: value }) },
 			{ key: "weekStart", type: "dropdown", label: "Weeks start on", value: prefs.weekStart, options: options(WEEK_STARTS),
@@ -1395,5 +1403,5 @@ export {
 	dayLevel, goalMet, goalLevel, goalText, effectiveShade, GOAL_MAX, GOAL_MARKS, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
 	ACTION_SCALES, TIME_SCALES, timeRanges, weekIndex, weekdayOrder, mergePrefs, normalizePrefs, isShown, accentOf, PREF_OPTIONS, ITEMS, DEFAULT_SHOW,
 	createPrefStore, describeDayLines, settingsGroups, mountSettingsPage,
-	clock, hourText, hourRange, hourAxis, blender, gradientPosition, gradientStopsOf, polygonOf, POLYGONS, GRADIENTS, DIRECTIONS, CLOCKS,
+	clock, hourText, hourRange, hourAxis, blender, gradientPosition, gradientStopsOf, rockOf, GRADIENTS, DIRECTIONS, CLOCKS,
 };

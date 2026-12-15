@@ -1,4 +1,4 @@
-// Time format, the Random shape, gradients, time accuracy and the settings audit.
+// Time format, the Polygons shape, gradients, time accuracy and the settings audit.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -155,27 +155,37 @@ test("the golden LearnHarness sessions are read the way the app records them", a
 	}
 });
 
-// ---- Random shape -------------------------------------------------------------
+// ---- Polygons shape -----------------------------------------------------------
 
-test("Random gives each day its own polygon, the same on every visit", async () => {
-	const first = mount({ prefs: { cellShape: "random" } });
+const clipOf = (c) => c.style.getPropertyValue("--hm-clip");
+test("Polygons gives each day its own rough shape, the same on every visit", async () => {
+	const first = mount({ prefs: { cellShape: "polygons" } });
 	await tick(20);
-	const root = first.container.querySelector(".lh-heatmap");
-	assert.ok(root.classList.contains("hm-shape-random"));
-	const polys = [...first.container.querySelectorAll(".hm-grid .hm-cell")].map((c) => /hm-poly-(\d+)/.exec(c.className)?.[1]);
-	const missing = [...first.container.querySelectorAll(".hm-grid .hm-cell")].filter((c) => !/hm-poly-\d/.test(c.className)).map((c) => c.className + " " + c.dataset.key);
-	assert.deepEqual(missing, [], "every day has a polygon");
-	assert.ok(new Set(polys).size >= 10, "plenty of different polygons");
-	assert.ok(first.container.querySelector(".hm-legend .hm-cell[class*='hm-poly-']"));
+	assert.ok(first.container.querySelector(".lh-heatmap").classList.contains("hm-shape-polygons"));
+	const shapes = [...first.container.querySelectorAll(".hm-grid .hm-cell")].map(clipOf);
+	assert.ok(shapes.every(Boolean), "every day has a shape");
+	assert.equal(new Set(shapes).size, shapes.length, "no two days share a shape");
+	for (const shape of shapes) {
+		const points = shape.split(", ").map((p) => p.split(" ").map(parseFloat));
+		assert.ok(points.length >= 5 && points.length <= 9, "5 to 9 corners");
+		for (const [x, y] of points) assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100);
+	}
+	assert.ok(clipOf(first.container.querySelector(".hm-legend .hm-cell")));
 	first.cleanup();
-	const again = mount({ prefs: { cellShape: "random" } });
+	const again = mount({ prefs: { cellShape: "polygons" } });
 	await tick(20);
-	assert.deepEqual([...again.container.querySelectorAll(".hm-grid .hm-cell")].map((c) => /hm-poly-(\d+)/.exec(c.className)?.[1]), polys);
+	assert.deepEqual([...again.container.querySelectorAll(".hm-grid .hm-cell")].map(clipOf), shapes);
 	again.cleanup();
+	assert.equal(m.rockOf(12345), m.rockOf(12345));
 	const plain = mount();
 	await tick(20);
-	assert.equal(plain.container.querySelector(".hm-grid [class*='hm-poly-']"), null);
+	assert.equal(clipOf(plain.container.querySelector(".hm-grid .hm-cell")), "");
 	plain.cleanup();
+});
+
+test("a saved Random shape becomes Polygons", () => {
+	assert.equal(backend.normalizePrefs({ cellShape: "random" }).cellShape, "polygons");
+	assert.equal(m.normalizePrefs({ cellShape: "random" }).cellShape, "polygons");
 });
 
 // ---- Gradients --------------------------------------------------------------
@@ -314,7 +324,7 @@ test("Honest gaps shows once an “I don't know” is recorded, and not before",
 	assert.equal(backend.classify({ role: "toolResult", toolName: "probe", details: { dontKnow: true, correct: false, answeredAt: "2026-01-01T00:00:00Z" } })[3], 3);
 });
 
-test("the settings page has a time format row, the Random shape, and a line for ideas", async () => {
+test("the settings page has a time format row, the Polygons shape, and a line for ideas", async () => {
 	const { cleanup, rowsMounted, openSettingsPage, saved } = mount();
 	await tick(20);
 	const { page, close } = openSettingsPage();
@@ -323,7 +333,7 @@ test("the settings page has a time format row, the Random shape, and a line for 
 	assert.ok(clockRow.description);
 	await clockRow.onChange("12h");
 	assert.deepEqual(saved.at(-1), { clock: "12h" });
-	assert.ok(rowOf(rowsMounted, "cellShape").options.some((o) => o.value === "random"));
+	assert.ok(rowOf(rowsMounted, "cellShape").options.some((o) => o.value === "polygons" && o.label === "Polygons"));
 	assert.match(page.querySelector(".hm-settings-ideas").textContent, /@Husk HD/);
 	assert.ok(page.querySelector(".hm-settings-ideas").compareDocumentPosition(page.querySelector(".hm-settings-footer")) & window.Node.DOCUMENT_POSITION_PRECEDING, "at the bottom");
 	close();
@@ -344,5 +354,32 @@ test("settings from every earlier layout load with the new options at their defa
 	assert.deepEqual([v13.customColor, v13.goal, v13.goalMark, v13.cellShape, v13.gradientDirection], ["#e0607e", 37, "fill", "circle", "months"]);
 	handlers.setPrefs({ gradient: "chroma", clock: "12h", cellShape: "random" });
 	const after = handlers.getPrefs();
-	assert.deepEqual([after.customColor, after.goal, after.gradient, after.clock, after.cellShape], ["#e0607e", 37, "chroma", "12h", "random"]);
+	assert.deepEqual([after.customColor, after.goal, after.gradient, after.clock, after.cellShape], ["#e0607e", 37, "chroma", "12h", "polygons"]);
+});
+
+test("a reload after a turn reads only the session that changed", () => {
+	const reads = []; const updated = { a: "2026-01-01T00:00:00Z", b: "2026-01-01T00:00:00Z" };
+	const record = (at) => ({ messages: [{ id: "u", role: "user", content: "hello there", timestamp: at }] });
+	let graphCalls = 0;
+	const handlers = {};
+	backend.activate({ dataDirectory: join(mkdtempSync(join(tmpdir(), "hm-")), "data"), handle: (n, fn) => { handlers[n] = fn; }, learning: {
+		listSessions: () => Object.entries(updated).map(([id, updatedAt]) => ({ id, title: id, kind: "teach", updatedAt, messageCount: 1 })),
+		getSession: (id) => { reads.push(id); return record(id === "a" ? D("04-01", "10:00") : D("04-02", "10:00")); },
+		graph: () => { graphCalls++; return { propositions: [1, 2], chains: [] }; } } });
+	const first = handlers.activity();
+	assert.deepEqual(reads, ["a", "b"]);
+	reads.length = 0;
+	updated.b = "2026-01-02T00:00:00Z";
+	const second = handlers.activity();
+	assert.deepEqual(reads, ["b"]);
+	assert.deepEqual(second, first, "same result");
+	reads.length = 0;
+	handlers.activity();
+	assert.deepEqual(reads, []);
+	assert.equal(graphCalls, 2, "the graph is counted again only after a change");
+	// A deleted session drops out, and session numbers stay in order.
+	delete updated.a;
+	const third = handlers.activity();
+	assert.deepEqual(third.sessions.map((s) => s.id), ["b"]);
+	assert.deepEqual(third.events.map((e) => e[1]), [0]);
 });
