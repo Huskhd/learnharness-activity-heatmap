@@ -413,16 +413,28 @@ test("the gradient preview is a small copy of the real heatmap", async () => {
 	}
 	assert.equal(new Set(looks).size, 4, "each direction looks different");
 
-	// Off: the single colour, and it follows changes straight away.
+	// Closed: only the small bar (or "Off"), and the grid isn't drawn.
 	const { cleanup, openSettingsPage } = mount();
 	await tick(20);
 	const { page, close } = openSettingsPage();
 	const section = page.querySelector("details.hm-gradient");
+	assert.equal(section.open, false);
 	assert.equal(section.querySelector(".hm-gradient-off").hidden, false);
-	assert.equal(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), "");
+	assert.equal(section.querySelector(".hm-gradient-bar").hidden, true);
+	assert.equal(section.querySelector(".hm-preview-cell"), null, "no grid while closed");
 	[...section.querySelectorAll(".hm-gradient-preset")].find((b) => b.textContent === "Sunset").click();
 	await tick(5);
-	assert.ok(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), "updates live");
 	assert.equal(section.querySelector(".hm-gradient-off").hidden, true);
+	assert.equal(section.querySelector(".hm-gradient-bar").hidden, false);
+	assert.match(section.querySelector(".hm-gradient-bar").style.background, /linear-gradient/, "the old bar while closed");
+	assert.equal(section.querySelector(".hm-preview-cell"), null);
+	// Opened: the grid, in the chosen gradient, following changes straight away.
+	section.open = true; section.dispatchEvent(new window.Event("toggle"));
+	await tick(5);
+	const first = section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent");
+	assert.ok(first, "the grid once opened");
+	[...section.querySelectorAll(".hm-gradient-preset")].find((b) => b.textContent === "Ocean").click();
+	await tick(5);
+	assert.notEqual(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), first, "updates live");
 	close(); cleanup();
 });

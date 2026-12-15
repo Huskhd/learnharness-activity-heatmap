@@ -193,7 +193,9 @@
 .hm-settings .hm-gradient[open] .hm-gradient-summary::after { transform: rotate(45deg); }
 .hm-settings .hm-gradient-summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 .hm-settings .hm-gradient-current { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex: none; font-size: 0.75rem; color: color-mix(in oklab, var(--foreground) 55%, transparent); }
-.hm-settings .hm-gradient-off[hidden] { display: none; }
+.hm-settings .hm-gradient-off[hidden], .hm-settings .hm-gradient-bar[hidden] { display: none; }
+.hm-settings .hm-gradient-bar { width: 3rem; height: 0.625rem; border-radius: 999px; }
+.hm-settings .hm-gradient[open] .hm-gradient-bar, .hm-settings .hm-gradient:not([open]) .hm-preview { display: none; }
 /* A small copy of this year's grid, drawn with the heatmap's own colour steps and shapes. */
 .hm-settings .hm-preview {
 	--hm-empty: color-mix(in oklab, var(--foreground) 9%, transparent);
