@@ -375,7 +375,7 @@ function mountHeatmap(ctx, container, signal) {
 		const describeDay = (key) => {
 			const day = days.get(key);
 			const date = longDate(dateOfKey(key));
-			if (!day) return [date, key > todayKey ? "Not here yet" : "No activity"];
+			if (!day) return [date, key > todayKey ? "Hasn't happened yet" : "No activity"];
 			return [date, plural(day.total, ["action", "actions"]) + " · " + activeText(day.activeMs)];
 		};
 		grid.addEventListener("mouseover", (event) => {
