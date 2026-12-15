@@ -91,7 +91,7 @@ What this plugin does:
 
 - **Reads** your saved sessions and the size of your knowledge graph, on your own machine.
 - **Never changes** your sessions, graph or settings.
-- **Writes one file:** `plugins/activity-heatmap/data/prefs.json`, holding your colour and filter choice.
+- **Writes one file:** `plugins/activity-heatmap/data/prefs.json`, holding your colour, filter, shading and goal choices.
 - **Makes no network requests.** Nothing leaves your computer, and there is no analytics or tracking.
 - **Counts words, never copies them.** The text of your answers stays in LearnHarness; the page only receives timestamps and counts.
 
