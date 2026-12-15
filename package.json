@@ -4,7 +4,8 @@
   "description": "Development tests only. The plugin itself is the plain files in dist/ and needs no build or install.",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "jsdom": "^24.1.3"
