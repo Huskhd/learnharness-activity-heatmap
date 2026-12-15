@@ -1244,7 +1244,11 @@ function gradientSection(container, store) {
 	el("span", ROW_HINT_CLASS, "Blend colours across the heatmap. Squares still get darker the more you study.", text);
 	const current = el("span", "hm-gradient-current", undefined, summary);
 	const currentText = el("span", "hm-gradient-off", "Off", current);
+	// Closed: the small bar. Open: a small copy of this year's grid, drawn only then.
+	const bar = el("span", "hm-gradient-bar", undefined, current);
 	const preview = gradientPreview(current);
+	const drawPreview = () => { if (box.open) preview.draw(store.get()); };
+	box.addEventListener("toggle", drawPreview);
 	const inner = el("div", "hm-gradient-body", undefined, box);
 	const error = el("span", "hm-colour-error block text-xs text-destructive", undefined, inner); error.hidden = true; error.setAttribute("role", "alert");
 	const save = async (patch) => {
@@ -1285,7 +1289,9 @@ function gradientSection(container, store) {
 		const stops = gradientStopsOf(prefs);
 		if (!openedOnce) { box.open = Boolean(stops); openedOnce = true; }
 		currentText.hidden = Boolean(stops);
-		preview.draw(prefs);
+		bar.hidden = !stops;
+		bar.style.background = stops ? "linear-gradient(90deg, " + stops.join(", ") + ")" : "";
+		if (box.open) preview.draw(prefs);
 		for (const [g, b, strip] of presetButtons) {
 			b.setAttribute("aria-pressed", String(g.key === prefs.gradient));
 			if (g.key === "off") strip.style.background = accentOf(prefs);
