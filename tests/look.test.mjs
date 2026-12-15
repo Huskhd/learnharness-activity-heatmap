@@ -438,3 +438,42 @@ test("the gradient preview is a small copy of the real heatmap", async () => {
 	assert.notEqual(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), first, "updates live");
 	close(); cleanup();
 });
+
+test("dragging a colour shows it live, once a frame, and saves only on letting go", async () => {
+	const { container, saved, cleanup, openSettingsPage } = mount({ prefs: { gradient: "custom", gradientStops: ["#ff0000", "#0000ff"] } });
+	await tick(20);
+	const { page, close } = openSettingsPage();
+	const section = page.querySelector("details.hm-gradient");
+	assert.equal(section.open, true);
+	const firstSquare = () => section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent");
+	const realSquare = () => cell(container, "01-01").style.getPropertyValue("--hm-accent");
+	const before = firstSquare();
+	assert.equal(before, "#ff0000");
+	const savesBefore = saved.length;
+	const picker = section.querySelector('.hm-gradient-stops input[type="color"]');
+	let draws = 0;
+	const offCount = (() => { const observer = new window.MutationObserver((list) => { if (list.some((r) => r.type === "childList" && r.target.classList.contains("hm-preview"))) draws++; }); observer.observe(section.querySelector(".hm-preview"), { childList: true }); return () => observer.disconnect(); })();
+	for (const value of ["#00ff00", "#00ee00", "#00dd00", "#00cc00"]) { picker.value = value; picker.dispatchEvent(new window.Event("input")); }
+	await tick(60);
+	assert.equal(firstSquare(), "#00cc00", "the preview follows the drag");
+	assert.equal(realSquare(), "#00cc00", "so does the heatmap when it is on screen");
+	assert.equal(saved.length, savesBefore, "nothing saved while dragging");
+	assert.equal(draws, 0, "only colours change while dragging; the squares are not rebuilt");
+	assert.match(section.querySelector(".hm-gradient-bar").style.background, /0, 204, 0|#00cc00/);
+	picker.dispatchEvent(new window.Event("change"));
+	await tick(5);
+	assert.deepEqual(saved.at(-1), { gradientStops: ["#00cc00", "#0000ff"] }, "saved once on letting go");
+	assert.equal(saved.length, savesBefore + 1);
+	offCount();
+
+	// The single colour, with gradients off.
+	[...section.querySelectorAll(".hm-gradient-preset")].find((b) => b.textContent === "Off").click(); await tick(5);
+	const n = saved.length;
+	const single = page.querySelector('.hm-colour-row input[type="color"]');
+	single.value = "#123456"; single.dispatchEvent(new window.Event("input"));
+	await tick(40);
+	assert.equal(container.querySelector(".lh-heatmap").style.getPropertyValue("--hm-accent"), "#123456");
+	assert.equal(section.querySelector(".hm-preview").style.getPropertyValue("--hm-accent"), "#123456");
+	assert.equal(saved.length, n);
+	close(); cleanup();
+});
