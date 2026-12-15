@@ -6,6 +6,8 @@ A community plugin for [LearnHarness](https://github.com/amosblomqvist/learnharn
 - **Streaks and totals:** current streak, longest streak, active days, actions and your best day.
 - **About you:** facts that update as you study, such as active time, words written, questions answered with the next milestone, and when you tend to study.
 - **Rhythm charts:** activity by weekday and by hour of day.
+- **Shade by time:** colour days by how long you were active instead of by how many actions you took.
+- **Daily goal:** optionally pick a goal of 15 to 120 minutes of active time. Days that met it get a dot, and a tile shows today's progress. It is off by default and never sends reminders.
 - **Options:** filter by Teaching or Practice sessions, and choose one of five colours.
 
 An "action" is a message you sent, a question you answered, or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages do not.
@@ -53,7 +55,7 @@ If you cloned or downloaded the repository instead of the release zip, copy its 
 ## Update
 
 1. Download the new release zip.
-2. Replace the `dist` folder inside `plugins/activity-heatmap/` with the new one. Leave the `data` folder next to it alone; it holds your colour and filter choice.
+2. Replace the `dist` folder inside `plugins/activity-heatmap/` with the new one. Leave the `data` folder next to it alone; it holds your colour, filter, shading and goal choices.
 3. Restart LearnHarness.
 
 ## Uninstall
@@ -97,7 +99,8 @@ What this plugin does:
 
 - **Streak:** consecutive calendar days with at least one action, in your local time zone. A streak stays alive until a full day passes with no activity.
 - **Active time:** within one session, the time between two actions counts when the gap is 15 minutes or less. Sessions open at the same time are not counted twice. It is an estimate.
-- **Square colour:** fixed counts of actions per day (0, 1–5, 6–15, 16–30, 31 or more), so a shade means the same in every year and filter.
+- **Square colour:** fixed counts of actions per day (0, 1–5, 6–15, 16–30, 31 or more), so a shade means the same in every year and filter. When shading by time: under 15, 15 to 44, 45 to 89, and 90 or more active minutes.
+- **Daily goal:** a day meets it when its active time, in the sessions shown by the filter, reaches the goal.
 
 ## License
 

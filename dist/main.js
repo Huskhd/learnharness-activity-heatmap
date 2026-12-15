@@ -12,6 +12,11 @@ const FILTERS = [
 	{ key: "teach", label: "Teaching" },
 	{ key: "practice", label: "Practice" },
 ];
+const SHADES = [
+	{ key: "actions", label: "Actions" },
+	{ key: "time", label: "Time" },
+];
+const GOALS = [0, 15, 30, 45, 60, 90, 120];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TYPE_NAMES = [["message", "messages"], ["answer", "answers"], ["practice submission", "practice submissions"]];
@@ -31,6 +36,13 @@ const RHYTHM_MIN_ACTIONS = 10;
 /** Fixed action-count thresholds for shades 1 to 4, so colours mean the same in every year and filter. */
 const ACTION_LEVELS = [1, 6, 16, 31];
 const levelOf = (value, thresholds) => thresholds.reduce((level, min) => (value >= min ? level + 1 : level), 0);
+/** Active-minute thresholds for shades 1 to 4 when shading by time. Any activity is at least shade 1. */
+const TIME_LEVELS = [0, 15, 45, 90];
+const TIME_RANGES = ["under 15 min", "15–44 min", "45–89 min", "90+ min"];
+/** Shade of one day: by action count, or by estimated active minutes. */
+const dayLevel = (day, shade) => (!day ? 0 : shade === "time" ? levelOf(day.activeMs / 60000, TIME_LEVELS) : levelOf(day.total, ACTION_LEVELS));
+const goalMet = (day, goal) => Boolean(goal && day && day.activeMs >= goal * 60000);
+const minutes = (ms) => Math.floor(ms / 60000);
 /** Legend text for each shade: "1–5", "6–15", "16–30", "31+". */
 const levelRanges = (thresholds, unit = "") => thresholds.map((min, i) =>
 	i + 1 < thresholds.length ? min + "–" + (thresholds[i + 1] - 1) + unit : min + "+" + unit);
@@ -247,6 +259,8 @@ function mountHeatmap(ctx, container, signal) {
 	let year = new Date().getFullYear();
 	let filter = readPref("filter", "all");
 	let color = readPref("color", "emerald");
+	let shade = SHADES.some((x) => x.key === readPref("shade", "")) ? readPref("shade", "") : "actions";
+	let goal = GOALS.includes(Number(readPref("goal", "0"))) ? Number(readPref("goal", "0")) : 0;
 	let selected = null;
 	let focusKey = null;
 	let renderedDay = keyOf(new Date());
@@ -274,6 +288,24 @@ function mountHeatmap(ctx, container, signal) {
 		b.addEventListener("click", () => setFilter(f.key));
 		return [f.key, b];
 	});
+
+	const shadeGroup = el("div", "hm-segments", undefined, toolbar);
+	shadeGroup.setAttribute("role", "group"); shadeGroup.setAttribute("aria-label", "Shade days by");
+	el("span", "hm-segment-label", "Shade by", shadeGroup);
+	const shadeButtons = SHADES.map((x) => {
+		const b = el("button", "hm-segment", x.label, shadeGroup); b.type = "button";
+		b.addEventListener("click", () => { shade = x.key; savePref("shade", shade); render(); });
+		return [x.key, b];
+	});
+
+	const goalLabel = el("label", "hm-goal-pick", undefined, toolbar);
+	el("span", undefined, "Daily goal", goalLabel);
+	const goalSelect = el("select", "hm-select", undefined, goalLabel);
+	for (const value of GOALS) {
+		const option = el("option", undefined, value ? value + " min" : "Off", goalSelect);
+		option.value = String(value);
+	}
+	goalSelect.addEventListener("change", () => { goal = Number(goalSelect.value) || 0; savePref("goal", goal); render(); });
 
 	const swatches = el("div", "hm-swatches", undefined, toolbar);
 	swatches.setAttribute("role", "group"); swatches.setAttribute("aria-label", "Heatmap colour");
@@ -303,6 +335,8 @@ function mountHeatmap(ctx, container, signal) {
 		next.disabled = year >= new Date().getFullYear();
 		for (const [key, b] of segmentButtons) b.setAttribute("aria-pressed", String(key === filter));
 		for (const [key, b] of swatchButtons) b.setAttribute("aria-pressed", String(key === color));
+		for (const [key, b] of shadeButtons) b.setAttribute("aria-pressed", String(key === shade));
+		goalSelect.value = String(goal);
 	}
 
 	/** One line of status text, with an optional button. */
@@ -382,6 +416,20 @@ function mountHeatmap(ctx, container, signal) {
 		tile(tiles, "Active days in " + year, String(yearDays.length));
 		tile(tiles, "Actions in " + year, String(yearTotal),
 			yearDays.length ? "≈ " + Math.round(yearTotal / yearDays.length) + " per active day" : undefined);
+		if (goal) {
+			const today = days.get(todayKey);
+			const done = today ? minutes(today.activeMs) : 0;
+			const metDays = yearDays.filter(([, day]) => goalMet(day, goal)).length;
+			const box = tile(tiles, "Today's goal", done + " of " + goal + " min",
+				(goalMet(today, goal) ? "Met today · " : "") + "Met on " + plural(metDays, ["day", "days"]) + " in " + year);
+			box.classList.add("hm-goal-tile");
+			const track = el("div", "hm-progress", undefined, box);
+			track.setAttribute("role", "progressbar");
+			track.setAttribute("aria-label", "Today's goal");
+			track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", String(goal));
+			track.setAttribute("aria-valuenow", String(Math.min(done, goal)));
+			el("div", "hm-progress-fill", undefined, track).style.width = Math.round(Math.min(1, done / goal) * 100) + "%";
+		}
 		tile(tiles, "Best day in " + year, best ? String(best[1].total) : "–",
 			best ? dateOfKey(best[0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : undefined);
 
@@ -415,14 +463,15 @@ function mountHeatmap(ctx, container, signal) {
 			}
 			const day = days.get(key);
 			const total = day ? day.total : 0;
-			const cell = el("div", "hm-cell hm-l" + levelOf(total, ACTION_LEVELS), undefined, grid);
+			const cell = el("div", "hm-cell hm-l" + dayLevel(day, shade), undefined, grid);
+			if (goalMet(day, goal)) cell.classList.add("hm-goal-met");
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
 			cell.tabIndex = key === tabKey ? 0 : -1;
 			cell.setAttribute("role", "button");
 			cell.setAttribute("aria-pressed", String(key === selected));
 			cell.setAttribute("aria-label", longDate(cursor) + ": " + plural(total, ["action", "actions"]) + (day ? ", " + activeText(day.activeMs) : "")
-				+ (key === todayKey ? ", today" : ""));
+				+ (goalMet(day, goal) ? ", goal met" : "") + (key === todayKey ? ", today" : ""));
 			if (key === todayKey) cell.classList.add("hm-today");
 			if (key > todayKey) cell.classList.add("hm-future");
 			if (key === selected) cell.classList.add("hm-selected");
@@ -432,19 +481,26 @@ function mountHeatmap(ctx, container, signal) {
 		if (hadGridFocus && focusCell) focusCell.focus({ preventScroll: true });
 
 		const legend = el("div", "hm-legend", undefined, card);
-		el("span", undefined, "Actions per day", legend);
-		const ranges = ["0", ...levelRanges(ACTION_LEVELS)];
+		el("span", undefined, shade === "time" ? "Active time per day" : "Actions per day", legend);
+		const ranges = ["0", ...(shade === "time" ? TIME_RANGES : levelRanges(ACTION_LEVELS))];
 		for (let level = 0; level <= 4; level++) {
 			const item = el("span", "hm-legend-item", undefined, legend);
 			el("span", "hm-cell hm-l" + level, undefined, item).setAttribute("aria-hidden", "true");
 			el("span", undefined, ranges[level], item);
+		}
+		if (goal) {
+			const item = el("span", "hm-legend-item hm-legend-goal", undefined, legend);
+			el("span", "hm-cell hm-l0 hm-goal-met", undefined, item).setAttribute("aria-hidden", "true");
+			el("span", undefined, "goal met", item);
 		}
 
 		const describeDay = (key) => {
 			const day = days.get(key);
 			const date = longDate(dateOfKey(key));
 			if (!day) return [date, key > todayKey ? "Hasn't happened yet" : "No activity"];
-			return [date, plural(day.total, ["action", "actions"]) + " · " + activeText(day.activeMs)];
+			const lines = [date, plural(day.total, ["action", "actions"]) + " · " + activeText(day.activeMs)];
+			if (goal) lines.push(goalMet(day, goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + goal + " min goal");
+			return lines;
 		};
 		const cellOf = (target) => (target && target.closest ? target.closest(".hm-grid .hm-cell") : null);
 		const toggleDay = (key) => { selected = selected === key ? null : key; focusKey = key; render(); };
@@ -493,7 +549,8 @@ function mountHeatmap(ctx, container, signal) {
 				const parts = day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean);
 				el("p", "hm-muted", parts.join(" · "), detail);
 				el("p", "hm-muted", activeText(day.activeMs).replace(/^./, (c) => c.toUpperCase())
-					+ (day.last > day.first ? " · first action " + clock(day.first) + ", last " + clock(day.last) : " · at " + clock(day.first)), detail);
+					+ (day.last > day.first ? " · first action " + clock(day.first) + ", last " + clock(day.last) : " · at " + clock(day.first))
+					+ (goal ? (goalMet(day, goal) ? " · daily goal met" : " · " + minutes(day.activeMs) + " of " + goal + " min goal") : ""), detail);
 				const list = el("div", "hm-sessions", undefined, detail);
 				for (const [sessionIndex, count] of [...day.sessions.entries()].sort((a, b) => b[1] - a[1])) {
 					const session = data.sessions[sessionIndex];
@@ -537,7 +594,7 @@ function mountHeatmap(ctx, container, signal) {
 		bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => (hour % 6 === 0 ? pad(hour) : "")), hourTotals,
 			(hour, n) => pad(hour) + ":00–" + pad(hour) + ":59: " + plural(n, ["action", "actions"]));
 
-		el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts, so they mean the same in every year. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks.", body);
+		el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts (or fixed minutes when shading by time), so they mean the same in every year. The daily goal counts active time in the sessions shown. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks.", body);
 	}
 
 	// Preferences: the plugin's backend file is the saved copy; localStorage only
@@ -554,7 +611,7 @@ function mountHeatmap(ctx, container, signal) {
 				prefNote.hidden = false;
 				el("span", undefined, "Couldn't save that choice, so it only lasts until you close this page. ", prefNote);
 				const retry = el("button", "hm-link", "Try again", prefNote); retry.type = "button";
-				retry.addEventListener("click", () => savePref(field, field === "color" ? color : filter));
+				retry.addEventListener("click", () => savePref(field, { color, filter, shade, goal }[field]));
 			});
 	}
 	async function loadPrefs() {
@@ -563,6 +620,8 @@ function mountHeatmap(ctx, container, signal) {
 			if (!alive || !prefs) return;
 			if (!touched.has("color") && prefs.color) color = prefs.color;
 			if (!touched.has("filter") && prefs.filter) filter = prefs.filter;
+			if (!touched.has("shade") && SHADES.some((x) => x.key === prefs.shade)) shade = prefs.shade;
+			if (!touched.has("goal") && GOALS.includes(prefs.goal)) goal = prefs.goal;
 			applyColor(); render();
 		} catch { /* keep defaults */ }
 	}
@@ -643,4 +702,4 @@ export function activate(ctx) {
 }
 
 // Pure helpers, exported for the tests in tests/. The app only calls activate.
-export { activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber };
+export { dayLevel, goalMet, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber };
