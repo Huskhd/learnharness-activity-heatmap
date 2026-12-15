@@ -1188,6 +1188,50 @@ function pickerCircle(parent, value, label, onPick) {
 }
 
 /**
+ * A small copy of this year's grid for the Gradient settings: the same days,
+ * week start, shape and colour maths as the heatmap, with a fixed sample of
+ * how much was studied so the darker and lighter squares show too.
+ */
+const PREVIEW_LEVELS = [0, 1, 2, 3, 3, 4, 4, 4, 4, 4];
+function gradientPreview(parent) {
+	const grid = el("span", "hm-preview", undefined, parent);
+	grid.setAttribute("role", "img");
+	let drawn = "";
+	const draw = (prefs) => {
+		const stops = gradientStopsOf(prefs);
+		const year = new Date().getFullYear();
+		const signature = JSON.stringify([year, prefs.weekStart, prefs.cellShape, prefs.gradientDirection, stops, accentOf(prefs)]);
+		if (signature === drawn) return;
+		drawn = signature;
+		const blend = stops ? blender(stops) : null;
+		const first = new Date(year, 0, 1);
+		const offset = weekIndex(first, prefs.weekStart);
+		const yearLength = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS);
+		const columns = Math.floor((yearLength - 1 + offset) / 7) + 1;
+		const rocks = prefs.cellShape === "polygons";
+		grid.className = "hm-preview hm-shape-" + prefs.cellShape;
+		grid.style.setProperty("--hm-accent", accentOf(prefs));
+		grid.style.setProperty("--hm-columns", String(columns));
+		grid.replaceChildren();
+		for (let cursor = new Date(first); cursor.getFullYear() === year; cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)) {
+			const dayOfYear = Math.round((Date.UTC(year, cursor.getMonth(), cursor.getDate()) - Date.UTC(year, 0, 1)) / DAY_MS);
+			const column = Math.floor((dayOfYear + offset) / 7);
+			const row = weekIndex(cursor, prefs.weekStart);
+			const key = keyOf(cursor);
+			const level = PREVIEW_LEVELS[Math.floor(seeded(dayNumber(key))() * PREVIEW_LEVELS.length)];
+			const cell = el("span", "hm-preview-cell hm-l" + level, undefined, grid);
+			cell.style.gridRow = String(row + 1); cell.style.gridColumn = String(column + 1);
+			cell.dataset.key = key;
+			if (rocks) cell.style.setProperty("--hm-clip", rockOf(dayNumber(key)));
+			if (blend) cell.style.setProperty("--hm-accent", blend(gradientPosition(prefs.gradientDirection, { dayOfYear, yearDays: yearLength, row, column, columns })));
+		}
+		const direction = (DIRECTIONS.find((d) => d.key === prefs.gradientDirection) || DIRECTIONS[0]).legend;
+		grid.setAttribute("aria-label", stops ? "Preview of your heatmap with this gradient, " + direction : "Preview of your heatmap in your single colour");
+	};
+	return { grid, draw };
+}
+
+/**
  * Gradient options, in a section that opens under the colour row: presets,
  * your own two to four colours, and which way the colours run.
  */
@@ -1199,6 +1243,8 @@ function gradientSection(container, store) {
 	el("span", ROW_LABEL_CLASS, "Gradient", text);
 	el("span", ROW_HINT_CLASS, "Blend colours across the heatmap. Squares still get darker the more you study.", text);
 	const current = el("span", "hm-gradient-current", undefined, summary);
+	const currentText = el("span", "hm-gradient-off", "Off", current);
+	const preview = gradientPreview(current);
 	const inner = el("div", "hm-gradient-body", undefined, box);
 	const error = el("span", "hm-colour-error block text-xs text-destructive", undefined, inner); error.hidden = true; error.setAttribute("role", "alert");
 	const save = async (patch) => {
@@ -1238,9 +1284,8 @@ function gradientSection(container, store) {
 	const sync = (prefs) => {
 		const stops = gradientStopsOf(prefs);
 		if (!openedOnce) { box.open = Boolean(stops); openedOnce = true; }
-		current.style.background = stops ? "linear-gradient(90deg, " + stops.join(", ") + ")" : "";
-		current.textContent = stops ? "" : "Off";
-		current.classList.toggle("hm-gradient-current-on", Boolean(stops));
+		currentText.hidden = Boolean(stops);
+		preview.draw(prefs);
 		for (const [g, b, strip] of presetButtons) {
 			b.setAttribute("aria-pressed", String(g.key === prefs.gradient));
 			if (g.key === "off") strip.style.background = accentOf(prefs);
@@ -1304,7 +1349,7 @@ function mountSettingsPage(ctx, store, container, signal) {
 	reset.addEventListener("click", () => { store.reset(); });
 	const ideas = el("p", "hm-settings-ideas", undefined, root);
 	el("strong", undefined, "Have an idea for this plugin? ", ideas);
-	el("span", undefined, "Ping @Husk HD in the official LearnHarness Discord and it might show up in a future update.", ideas);
+	el("span", undefined, "Ping Husk HD (@huskhd123) in the official LearnHarness Discord and it might show up in a future update.", ideas);
 	const off = store.subscribe((prefs) => {
 		if (signal.aborted) return;
 		if (colour) colour.sync(prefs);
@@ -1403,5 +1448,5 @@ export {
 	dayLevel, goalMet, goalLevel, goalText, effectiveShade, GOAL_MAX, GOAL_MARKS, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
 	ACTION_SCALES, TIME_SCALES, timeRanges, weekIndex, weekdayOrder, mergePrefs, normalizePrefs, isShown, accentOf, PREF_OPTIONS, ITEMS, DEFAULT_SHOW,
 	createPrefStore, describeDayLines, settingsGroups, mountSettingsPage,
-	clock, hourText, hourRange, hourAxis, blender, gradientPosition, gradientStopsOf, rockOf, GRADIENTS, DIRECTIONS, CLOCKS,
+	clock, hourText, hourRange, hourAxis, blender, gradientPosition, gradientStopsOf, gradientPreview, rockOf, GRADIENTS, DIRECTIONS, CLOCKS,
 };

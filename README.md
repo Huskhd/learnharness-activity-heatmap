@@ -177,7 +177,7 @@ Squares still get darker the more you study, so the gradient sets the colour and
 
 With the **Polygons** shape, every day is a rough polygon, like a small rock, with its own corners and angles. A day keeps the same shape every time you open the page.
 
-**Reset to defaults** at the bottom of Settings puts everything back. On older versions of LearnHarness that have no plugin settings page, **Customize** opens the same options inside the heatmap page. At the very bottom there's a line for ideas: ping @Husk HD in the official LearnHarness Discord.
+**Reset to defaults** at the bottom of Settings puts everything back. On older versions of LearnHarness that have no plugin settings page, **Customize** opens the same options inside the heatmap page. At the very bottom there's a line for ideas: ping Husk HD (@huskhd123) in the official LearnHarness Discord.
 
 ## How the numbers are worked out
 
