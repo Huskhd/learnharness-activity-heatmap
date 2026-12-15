@@ -1,55 +1,59 @@
 # Activity heatmap for LearnHarness
 
-Your study year at a glance, inside [LearnHarness](https://github.com/amosblomqvist/learnharness): which days you studied, how much, how steady you have been, and when you study best.
+A study activity heatmap for [LearnHarness](https://github.com/amosblomqvist/learnharness). It shows which days you studied, how much, how consistent you have been, and when you tend to study.
 
 ![The activity heatmap with a rainbow gradient from January to December: stat tiles for streaks, actions and today's goal above a year grid, with a hover card on one day](docs/images/hero.png)
 
-**At a glance**
+## Features
 
-- 🟩 **Year grid:** one square per day, darker the more you studied. Step through past years.
-- 🔍 **Hover or click a day:** see what you did and when, then jump straight into that day's sessions.
-- 🔥 **Streaks and totals:** current and longest streak, active days, actions, active time and your best day.
-- 🎯 **Daily goal:** set the minutes you want each day and watch today's progress.
-- 🧠 **About you:** facts that grow as you study, like your rhythm, words written and quiz score.
-- 📊 **Rhythm charts:** which weekdays and hours you study most.
-- 🎚️ **Filters and shading:** teaching or practice sessions only, shaded by actions, time or goal progress.
-- 🌈 **Make it yours:** colours, gradients, square shapes (including rock-like polygons), sizes, 12-hour or 24-hour times, and exactly which parts show.
-- 🔒 **Stays on your computer.** No network, and it never changes your sessions.
+| Feature | Description |
+| --- | --- |
+| Year grid | One square per day, shaded by how much you studied, with navigation to earlier years |
+| Day details | A hover summary for each day, and a list of that day's sessions that opens each one |
+| Stat tiles | Current and longest streak, active days, actions, active time and best day |
+| Daily goal | A target in active minutes per day, with today's progress and the days that met it |
+| About you | All-time facts such as study rhythm, words written and multiple-choice score |
+| Rhythm charts | Activity by weekday and by hour of day |
+| Filters and shading | Teaching or practice sessions only, shaded by actions, active time or goal progress |
+| Customization | Colours, gradients, square shape and size, week start, 12-hour or 24-hour time, and which sections show |
+| Privacy | Runs locally, makes no network requests and never changes your sessions |
 
 ![The same grid with the Polygons shape, rough rock-like shapes, and a Sunset gradient running corner to corner](docs/images/polygons.png)
 
-*Pictures on this page are drawn from the plugin's real output with made-up sample data. Your page uses your app's own theme and fonts.*
+*Pictures on this page are drawn from the plugin's real output with sample data. The plugin uses your app's own theme and fonts.*
+
+## Requirements
+
+LearnHarness 0.6.0 or newer, on desktop.
 
 ## Install
-
-You need LearnHarness 0.6.0 or newer on desktop.
 
 1. Open **Settings → Community plugins**.
 2. If the page says **Restricted mode**, click **Exit restricted mode**. Community plugins stay off until you do.
 3. Click **Browse** and search for **Activity heatmap**.
-4. Select it and click **Install**, then switch it on.
-5. If LearnHarness asks you to restart, close the app and open it again.
-6. Click **Activity heatmap** in the left sidebar. There is also a button on the graph screen.
+4. Select it, click **Install** and switch it on.
+5. Restart LearnHarness if it asks you to.
+6. Open **Activity heatmap** from the left sidebar or from its button on the graph screen.
 
 ## Update
 
-When a new version is out, **Browse** shows an **Update** button on Activity heatmap. Click it and restart LearnHarness if asked.
+When a new version is available, **Browse** shows an **Update** button on Activity heatmap. Click it and restart LearnHarness if asked.
 
-Your settings are kept. They live in the plugin's own `data` folder, and LearnHarness only replaces the plugin's code when it updates, turns it off or uninstalls it. If an older version ever finds settings saved by a newer one, it reads what it can but won't overwrite them.
+Settings are kept across updates. They are stored in the plugin's own `data` folder, and LearnHarness replaces only the plugin's code when it updates, disables or uninstalls it. If an older version finds settings saved by a newer one, it reads what it can and does not overwrite them.
 
-## A quick tour
+## Page layout
 
-Open **Activity heatmap** from the left sidebar, or from its button on the graph screen. From top to bottom the page has:
+| Section | Contents |
+| --- | --- |
+| Toolbar | Year and its arrows, **Today**, session filter, Shade by, colour swatches and **Customize** |
+| Stat tiles | Streaks and totals for the year shown |
+| Year grid | Hover a day for a summary, or click it for that day's sessions |
+| Legend | The range each shade stands for |
+| About you | All-time facts about how you study |
+| Rhythm charts | Activity by weekday and by hour of day |
+| Explanation | A short note on how activity is counted |
 
-1. **Toolbar:** the year with arrows to step back and forward, **Today**, the session filter (All, Teaching, Practice), Shade by (Actions, Time, Goal), colour swatches and **Customize**.
-2. **Stat tiles:** your streaks and totals for the year shown.
-3. **Year grid:** hover a day for a summary, click it for the full list of that day's sessions.
-4. **Legend:** what each shade means.
-5. **About you:** facts about how you study, across all time.
-6. **Rhythm charts:** by weekday and by hour of day.
-7. **Explanation:** a short note on how things are counted.
-
-Everything you pick in the toolbar is remembered between visits. Anything you don't want can be hidden in **Customize**.
+Toolbar choices are remembered between visits. Any section can be hidden in **Customize**.
 
 ---
 
