@@ -444,6 +444,10 @@ function createPrefStore(ctx) {
 	let prefs = cachedPrefs();
 	let failed = null; // fields of saves that failed and have not been retried
 	const listeners = new Set();
+	// A colour while it is being dragged: shown at most once a frame, never saved.
+	const drafters = new Set();
+	let draftPatch = null, draftFrame = 0;
+	const nextFrame = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 	const touched = new Set(); // fields changed here; a late first read must not undo them
 	const notify = () => { for (const listener of [...listeners]) listener(prefs, failed); };
 	const cache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(prefs)); } catch { /* first paint only */ } };
@@ -466,8 +470,22 @@ function createPrefStore(ctx) {
 	const store = {
 		get: () => prefs,
 		subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+		/** Listens for choices that are shown but not saved yet. */
+		onDraft(listener) { drafters.add(listener); return () => drafters.delete(listener); },
+		/** Shows a choice while it is being made, at most once a frame, without saving it. */
+		draft(patch) {
+			draftPatch = patch;
+			if (draftFrame) return;
+			draftFrame = nextFrame(() => {
+				draftFrame = 0;
+				if (!draftPatch) return;
+				const shown = mergePrefs(prefs, draftPatch);
+				for (const listener of [...drafters]) listener(shown);
+			});
+		},
 		/** Applies a patch now and saves it. Resolves true once saved, false if the save failed. */
 		set(patch) {
+			draftPatch = null;
 			const next = mergePrefs(prefs, patch);
 			const fields = fieldsOf(patch).filter((field) => (field.startsWith("show.")
 				? DEFAULT_SHOW[field.slice(5)] !== undefined && typeof patch.show[field.slice(5)] === "boolean"
@@ -748,6 +766,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		const hadGridFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".hm-grid"));
 		tooltip.hidden = true;
 		body.replaceChildren();
+		painted = [];
 		const { days, filtered, waits } = aggregateDays(data, filter);
 		const todayKey = renderedDay;
 		const yearDays = [...days.entries()].filter(([key]) => key.startsWith(year + "-"));
@@ -838,8 +857,9 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const cell = el("div", "hm-cell hm-l" + level, undefined, grid);
 			if (met) cell.classList.add("hm-goal-met");
 			if (rocks) cell.style.setProperty("--hm-clip", rockOf(dayNumber(key)));
-			if (blend) cell.style.setProperty("--hm-accent", blend(gradientPosition(prefs.gradientDirection,
-				{ dayOfYear, yearDays: yearLength, row: row - 2, column: column - 2, columns })));
+			const along = gradientPosition(prefs.gradientDirection, { dayOfYear, yearDays: yearLength, row: row - 2, column: column - 2, columns });
+			painted.push([cell, along]);
+			if (blend) cell.style.setProperty("--hm-accent", blend(along));
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
 			cell.tabIndex = key === tabKey ? 0 : -1;
@@ -990,6 +1010,16 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		const retry = el("button", "hm-link", "Try again", prefNote); retry.type = "button";
 		retry.addEventListener("click", () => store.retry());
 	}
+	// While a colour is being dragged in Customize: recolour the squares only.
+	let painted = [];
+	const offDraft = store.onDraft((shown) => {
+		if (!alive) return;
+		root.style.setProperty("--hm-accent", accentOf(shown));
+		const stops = gradientStopsOf(shown);
+		if (!stops || !gradientStopsOf(prefs)) return;
+		const blend = blender(stops);
+		for (const [cell, along] of painted) cell.style.setProperty("--hm-accent", blend(along));
+	});
 	const offPrefs = store.subscribe((next, failed) => {
 		if (!alive) return;
 		const filterChanged = next.filter !== prefs.filter;
@@ -1055,7 +1085,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		torn = true; alive = false;
 		clearTimeout(reloadTimer); clearTimeout(midnightTimer);
 		document.removeEventListener("visibilitychange", onVisible);
-		offEvent(); offResync(); offPrefs();
+		offEvent(); offResync(); offPrefs(); offDraft();
 		if (panelController) panelController.abort();
 		root.remove();
 	};
@@ -1160,7 +1190,10 @@ function colourRow(container, store) {
 	custom.title = "Choose any colour";
 	const input = el("input", "hm-colour-input", undefined, custom);
 	input.type = "color"; input.setAttribute("aria-label", "Choose any colour");
-	input.addEventListener("input", () => { custom.style.setProperty("--hm-pick", input.value); });
+	input.addEventListener("input", () => {
+		custom.style.setProperty("--hm-pick", input.value);
+		if (HEX.test(input.value)) store.draft({ customColor: input.value.toLowerCase(), color: "custom" });
+	});
 	input.addEventListener("change", () => { if (HEX.test(input.value)) save({ customColor: input.value.toLowerCase(), color: "custom" }); });
 	const sync = (prefs) => {
 		hint.textContent = gradientStopsOf(prefs) ? "Used for the tiles and charts. The squares use your gradient."
@@ -1176,13 +1209,16 @@ function colourRow(container, store) {
 }
 
 /** One colour circle with a colour picker inside. */
-function pickerCircle(parent, value, label, onPick) {
+function pickerCircle(parent, value, label, onPick, onDraft) {
 	const circle = el("label", "hm-swatch hm-swatch-custom hm-swatch-chosen", undefined, parent);
 	circle.title = label;
 	circle.style.setProperty("--hm-pick", value);
 	const input = el("input", "hm-colour-input", undefined, circle);
 	input.type = "color"; input.value = value; input.setAttribute("aria-label", label);
-	input.addEventListener("input", () => { circle.style.setProperty("--hm-pick", input.value); });
+	input.addEventListener("input", () => {
+		circle.style.setProperty("--hm-pick", input.value);
+		if (onDraft && HEX.test(input.value)) onDraft(input.value.toLowerCase());
+	});
 	input.addEventListener("change", () => { if (HEX.test(input.value)) onPick(input.value.toLowerCase()); });
 	return circle;
 }
@@ -1196,34 +1232,45 @@ const PREVIEW_LEVELS = [0, 1, 2, 3, 3, 4, 4, 4, 4, 4];
 function gradientPreview(parent) {
 	const grid = el("span", "hm-preview", undefined, parent);
 	grid.setAttribute("role", "img");
-	let drawn = "";
+	let layout = "", colours = "", placed = [];
 	const draw = (prefs) => {
 		const stops = gradientStopsOf(prefs);
 		const year = new Date().getFullYear();
-		const signature = JSON.stringify([year, prefs.weekStart, prefs.cellShape, prefs.gradientDirection, stops, accentOf(prefs)]);
-		if (signature === drawn) return;
-		drawn = signature;
-		const blend = stops ? blender(stops) : null;
-		const first = new Date(year, 0, 1);
-		const offset = weekIndex(first, prefs.weekStart);
-		const yearLength = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS);
-		const columns = Math.floor((yearLength - 1 + offset) / 7) + 1;
-		const rocks = prefs.cellShape === "polygons";
-		grid.className = "hm-preview hm-shape-" + prefs.cellShape;
+		const nextLayout = JSON.stringify([year, prefs.weekStart, prefs.cellShape, prefs.gradientDirection]);
+		const nextColours = JSON.stringify([stops, accentOf(prefs)]);
+		if (nextLayout === layout && nextColours === colours) return;
+		if (nextLayout !== layout) {
+			// Lay out this year's days the way the heatmap does.
+			layout = nextLayout;
+			const first = new Date(year, 0, 1);
+			const offset = weekIndex(first, prefs.weekStart);
+			const yearLength = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS);
+			const columns = Math.floor((yearLength - 1 + offset) / 7) + 1;
+			const rocks = prefs.cellShape === "polygons";
+			grid.className = "hm-preview hm-shape-" + prefs.cellShape;
+			grid.style.setProperty("--hm-columns", String(columns));
+			grid.replaceChildren();
+			placed = [];
+			for (let cursor = new Date(first); cursor.getFullYear() === year; cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)) {
+				const dayOfYear = Math.round((Date.UTC(year, cursor.getMonth(), cursor.getDate()) - Date.UTC(year, 0, 1)) / DAY_MS);
+				const column = Math.floor((dayOfYear + offset) / 7);
+				const row = weekIndex(cursor, prefs.weekStart);
+				const key = keyOf(cursor);
+				const level = PREVIEW_LEVELS[Math.floor(seeded(dayNumber(key))() * PREVIEW_LEVELS.length)];
+				const cell = el("span", "hm-preview-cell hm-l" + level, undefined, grid);
+				cell.style.gridRow = String(row + 1); cell.style.gridColumn = String(column + 1);
+				cell.dataset.key = key;
+				if (rocks) cell.style.setProperty("--hm-clip", rockOf(dayNumber(key)));
+				placed.push([cell, gradientPosition(prefs.gradientDirection, { dayOfYear, yearDays: yearLength, row, column, columns })]);
+			}
+		}
+		// Colours only: cheap enough to run on every frame of a colour drag.
+		colours = nextColours;
 		grid.style.setProperty("--hm-accent", accentOf(prefs));
-		grid.style.setProperty("--hm-columns", String(columns));
-		grid.replaceChildren();
-		for (let cursor = new Date(first); cursor.getFullYear() === year; cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)) {
-			const dayOfYear = Math.round((Date.UTC(year, cursor.getMonth(), cursor.getDate()) - Date.UTC(year, 0, 1)) / DAY_MS);
-			const column = Math.floor((dayOfYear + offset) / 7);
-			const row = weekIndex(cursor, prefs.weekStart);
-			const key = keyOf(cursor);
-			const level = PREVIEW_LEVELS[Math.floor(seeded(dayNumber(key))() * PREVIEW_LEVELS.length)];
-			const cell = el("span", "hm-preview-cell hm-l" + level, undefined, grid);
-			cell.style.gridRow = String(row + 1); cell.style.gridColumn = String(column + 1);
-			cell.dataset.key = key;
-			if (rocks) cell.style.setProperty("--hm-clip", rockOf(dayNumber(key)));
-			if (blend) cell.style.setProperty("--hm-accent", blend(gradientPosition(prefs.gradientDirection, { dayOfYear, yearDays: yearLength, row, column, columns })));
+		const blend = stops ? blender(stops) : null;
+		for (const [cell, along] of placed) {
+			if (blend) cell.style.setProperty("--hm-accent", blend(along));
+			else cell.style.removeProperty("--hm-accent");
 		}
 		const direction = (DIRECTIONS.find((d) => d.key === prefs.gradientDirection) || DIRECTIONS[0]).legend;
 		grid.setAttribute("aria-label", stops ? "Preview of your heatmap with this gradient, " + direction : "Preview of your heatmap in your single colour");
@@ -1285,25 +1332,31 @@ function gradientSection(container, store) {
 	direction.addEventListener("change", () => save({ gradientDirection: direction.value }));
 
 	let openedOnce = false;
-	const sync = (prefs) => {
+	/** The parts that only show colours: redrawn for saved choices and while a colour is dragged. */
+	const paint = (prefs) => {
 		const stops = gradientStopsOf(prefs);
-		if (!openedOnce) { box.open = Boolean(stops); openedOnce = true; }
 		currentText.hidden = Boolean(stops);
 		bar.hidden = !stops;
 		bar.style.background = stops ? "linear-gradient(90deg, " + stops.join(", ") + ")" : "";
 		if (box.open) preview.draw(prefs);
-		for (const [g, b, strip] of presetButtons) {
-			b.setAttribute("aria-pressed", String(g.key === prefs.gradient));
+		for (const [g, , strip] of presetButtons) {
 			if (g.key === "off") strip.style.background = accentOf(prefs);
 			if (g.key === "custom") strip.style.background = "linear-gradient(90deg, " + prefs.gradientStops.join(", ") + ")";
 		}
+	};
+	const offDraft = store.onDraft(paint);
+	const sync = (prefs) => {
+		const stops = gradientStopsOf(prefs);
+		if (!openedOnce) { box.open = Boolean(stops); openedOnce = true; }
+		paint(prefs);
+		for (const [g, b] of presetButtons) b.setAttribute("aria-pressed", String(g.key === prefs.gradient));
 		coloursRow.row.hidden = prefs.gradient !== "custom";
 		stopsBox.replaceChildren();
 		prefs.gradientStops.forEach((colour, i) => {
 			const wrap = el("span", "hm-gradient-stop", undefined, stopsBox);
-			pickerCircle(wrap, colour, "Colour " + (i + 1) + " of your gradient", (value) => {
-				const next = [...store.get().gradientStops]; next[i] = value; save({ gradientStops: next });
-			});
+			const withStop = (value) => { const next = [...store.get().gradientStops]; next[i] = value; return next; };
+			pickerCircle(wrap, colour, "Colour " + (i + 1) + " of your gradient",
+				(value) => save({ gradientStops: withStop(value) }), (value) => store.draft({ gradientStops: withStop(value) }));
 			if (prefs.gradientStops.length > 2) {
 				const remove = el("button", "hm-stop-remove", "×", wrap); remove.type = "button";
 				remove.setAttribute("aria-label", "Remove colour " + (i + 1));
@@ -1324,7 +1377,7 @@ function gradientSection(container, store) {
 		directionRow.hint.textContent = stops ? (DIRECTIONS.find((d) => d.key === prefs.gradientDirection) || DIRECTIONS[0]).hint : "Turn on a gradient to choose this.";
 	};
 	sync(store.get());
-	return { sync, dispose() { box.remove(); } };
+	return { sync, dispose() { offDraft(); box.remove(); } };
 }
 
 /**
