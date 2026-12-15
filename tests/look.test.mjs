@@ -334,7 +334,7 @@ test("the settings page has a time format row, the Polygons shape, and a line fo
 	await clockRow.onChange("12h");
 	assert.deepEqual(saved.at(-1), { clock: "12h" });
 	assert.ok(rowOf(rowsMounted, "cellShape").options.some((o) => o.value === "polygons" && o.label === "Polygons"));
-	assert.match(page.querySelector(".hm-settings-ideas").textContent, /@Husk HD/);
+	assert.match(page.querySelector(".hm-settings-ideas").textContent, /Husk HD \(@huskhd123\)/);
 	assert.ok(page.querySelector(".hm-settings-ideas").compareDocumentPosition(page.querySelector(".hm-settings-footer")) & window.Node.DOCUMENT_POSITION_PRECEDING, "at the bottom");
 	close();
 	cleanup();
@@ -382,4 +382,47 @@ test("a reload after a turn reads only the session that changed", () => {
 	const third = handlers.activity();
 	assert.deepEqual(third.sessions.map((s) => s.id), ["b"]);
 	assert.deepEqual(third.events.map((e) => e[1]), [0]);
+});
+
+test("the gradient preview is a small copy of the real heatmap", async () => {
+	const directions = ["months", "weekdays", "diagonal", "centre"];
+	const looks = [];
+	for (const gradientDirection of directions) {
+		const prefs = { gradient: "custom", gradientStops: ["#ff0000", "#0000ff"], gradientDirection, cellShape: "polygons", weekStart: "sunday" };
+		const { container, cleanup, openSettingsPage } = mount({ prefs });
+		await tick(20);
+		const { page, close } = openSettingsPage();
+		const preview = page.querySelector(".hm-gradient-summary .hm-preview");
+		assert.ok(preview, "shown in the Gradient header");
+		const cells = [...preview.querySelectorAll(".hm-preview-cell")];
+		const real = [...container.querySelectorAll(".hm-grid .hm-cell")];
+		assert.equal(cells.length, real.length, "one square per day of this year");
+		for (const c of cells) {
+			const r = container.querySelector(`.hm-grid .hm-cell[data-key="${c.dataset.key}"]`);
+			assert.equal(c.style.getPropertyValue("--hm-accent"), r.style.getPropertyValue("--hm-accent"), "same colour as the real square");
+			assert.equal(c.style.getPropertyValue("--hm-clip"), r.style.getPropertyValue("--hm-clip"), "same shape as the real square");
+			assert.equal(Number(c.style.gridRow) + 1, Number(r.style.gridRow), "same row");
+			assert.equal(Number(c.style.gridColumn) + 1, Number(r.style.gridColumn), "same column");
+		}
+		assert.ok(preview.classList.contains("hm-shape-polygons"));
+		const levels = new Set(cells.map((c) => c.className.match(/hm-l(\d)/)[1]));
+		assert.deepEqual([...levels].sort(), ["0", "1", "2", "3", "4"], "light and dark squares like real study");
+		assert.equal(page.querySelector(".hm-gradient-off").hidden, true);
+		looks.push(cells.map((c) => c.style.getPropertyValue("--hm-accent")).join());
+		close(); cleanup();
+	}
+	assert.equal(new Set(looks).size, 4, "each direction looks different");
+
+	// Off: the single colour, and it follows changes straight away.
+	const { cleanup, openSettingsPage } = mount();
+	await tick(20);
+	const { page, close } = openSettingsPage();
+	const section = page.querySelector("details.hm-gradient");
+	assert.equal(section.querySelector(".hm-gradient-off").hidden, false);
+	assert.equal(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), "");
+	[...section.querySelectorAll(".hm-gradient-preset")].find((b) => b.textContent === "Sunset").click();
+	await tick(5);
+	assert.ok(section.querySelector(".hm-preview-cell").style.getPropertyValue("--hm-accent"), "updates live");
+	assert.equal(section.querySelector(".hm-gradient-off").hidden, true);
+	close(); cleanup();
 });

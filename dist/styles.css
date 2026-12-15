@@ -192,8 +192,25 @@
 .hm-settings .hm-gradient-summary::after { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-left: 0.25rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: 0.6; transition: transform 0.15s; }
 .hm-settings .hm-gradient[open] .hm-gradient-summary::after { transform: rotate(45deg); }
 .hm-settings .hm-gradient-summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
-.hm-settings .hm-gradient-current { margin-left: auto; font-size: 0.75rem; color: color-mix(in oklab, var(--foreground) 55%, transparent); }
-.hm-settings .hm-gradient-current-on { width: 3rem; height: 0.625rem; border-radius: 999px; }
+.hm-settings .hm-gradient-current { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex: none; font-size: 0.75rem; color: color-mix(in oklab, var(--foreground) 55%, transparent); }
+.hm-settings .hm-gradient-off[hidden] { display: none; }
+/* A small copy of this year's grid, drawn with the heatmap's own colour steps and shapes. */
+.hm-settings .hm-preview {
+	--hm-empty: color-mix(in oklab, var(--foreground) 9%, transparent);
+	display: grid;
+	grid-template-columns: repeat(var(--hm-columns, 53), 1fr);
+	grid-template-rows: repeat(7, auto);
+	gap: 1px;
+	width: clamp(9rem, 32vw, 17rem);
+}
+.hm-settings .hm-preview-cell { aspect-ratio: 1; border-radius: 1px; background: var(--hm-fill, var(--hm-empty)); }
+.hm-settings .hm-preview .hm-l1 { --hm-fill: color-mix(in oklab, var(--hm-accent) 38%, transparent); }
+.hm-settings .hm-preview .hm-l2 { --hm-fill: color-mix(in oklab, var(--hm-accent) 52%, transparent); }
+.hm-settings .hm-preview .hm-l3 { --hm-fill: color-mix(in oklab, var(--hm-accent) 76%, transparent); }
+.hm-settings .hm-preview .hm-l4 { --hm-fill: var(--hm-accent); }
+.hm-settings .hm-preview.hm-shape-square .hm-preview-cell { border-radius: 0; }
+.hm-settings .hm-preview.hm-shape-circle .hm-preview-cell { border-radius: 999px; }
+.hm-settings .hm-preview.hm-shape-polygons .hm-preview-cell { border-radius: 0; clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
 .hm-settings .hm-gradient-body { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.25rem 0.75rem 0.875rem; }
 .hm-settings .hm-gradient-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .hm-settings .hm-gradient-row.hm-row-off .hm-select { opacity: 0.45; }
