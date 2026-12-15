@@ -11,11 +11,50 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const MESSAGE = 0, ANSWER = 1, PRACTICE = 2;
-const COLORS = ["emerald", "blue", "violet", "amber", "rose"];
+// Display preferences. These lists must match the ones in main.js (a test checks).
+const COLORS = ["emerald", "teal", "blue", "indigo", "violet", "pink", "rose", "orange", "amber", "custom"];
 const FILTERS = ["all", "teach", "practice"];
 const SHADES = ["actions", "time"];
 // Daily goal in minutes of active time; 0 means no goal.
 const GOALS = [0, 15, 30, 45, 60, 90, 120];
+const SCALES = ["light", "standard", "heavy"];
+const WEEK_STARTS = ["monday", "sunday"];
+const SHAPES = ["rounded", "square", "circle"];
+const SIZES = ["small", "medium", "large"];
+// Parts of the view the learner can show or hide. Saved as overrides only.
+const SHOW_IDS = [
+	"section.controls", "section.tiles", "section.legend", "section.about", "section.weekday", "section.hour", "section.footnote",
+	"tile.current", "tile.longest", "tile.activeDays", "tile.actions", "tile.activeTime", "tile.goal", "tile.best",
+	"hover.actions", "hover.time", "hover.breakdown", "hover.span", "hover.sessions", "hover.goal",
+	"fact.activeTime", "fact.week", "fact.answers", "fact.words", "fact.longest", "fact.graph", "fact.rhythm",
+	"fact.recent", "fact.record", "fact.checks", "fact.gaps",
+];
+const HEX = /^#[0-9a-f]{6}$/i;
+// Version of the prefs.json layout. Raise it when a field changes meaning, and
+// read older versions here so saved choices carry over.
+const PREFS_VERSION = 2;
+const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0,
+	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", show: {} };
+
+/** Copies the valid fields of `input` over `base`. Unknown fields and values are dropped. */
+function mergePrefs(base, input) {
+	const next = { ...base, show: { ...base.show } };
+	if (!input || typeof input !== "object") return next;
+	if (COLORS.includes(input.color)) next.color = input.color;
+	if (typeof input.customColor === "string" && HEX.test(input.customColor)) next.customColor = input.customColor.toLowerCase();
+	if (FILTERS.includes(input.filter)) next.filter = input.filter;
+	if (SHADES.includes(input.shade)) next.shade = input.shade;
+	if (GOALS.includes(input.goal)) next.goal = input.goal;
+	if (SCALES.includes(input.scale)) next.scale = input.scale;
+	if (WEEK_STARTS.includes(input.weekStart)) next.weekStart = input.weekStart;
+	if (SHAPES.includes(input.cellShape)) next.cellShape = input.cellShape;
+	if (SIZES.includes(input.cellSize)) next.cellSize = input.cellSize;
+	if (input.show && typeof input.show === "object" && !Array.isArray(input.show)) {
+		for (const id of SHOW_IDS) if (typeof input.show[id] === "boolean") next.show[id] = input.show[id];
+	}
+	return next;
+}
+const normalizePrefs = (saved) => mergePrefs(DEFAULT_PREFS, saved);
 
 const words = (text) => {
 	if (typeof text !== "string") return 0;
@@ -98,34 +137,41 @@ function sessionEvents(record, index) {
 }
 exports.classify = classify;
 exports.sessionEvents = sessionEvents;
+exports.normalizePrefs = normalizePrefs;
+exports.PREFS_VERSION = PREFS_VERSION;
+exports.PREF_OPTIONS = { COLORS, FILTERS, SHADES, GOALS, SCALES, WEEK_STARTS, SHAPES, SIZES, SHOW_IDS };
 
 exports.activate = (ctx) => {
-	// Display preferences live in this plugin's own data folder, so they
-	// survive restarts (the app's local address changes on every launch).
+	// Display preferences live in this plugin's own data folder
+	// (<plugins>/activity-heatmap/data/). LearnHarness replaces only dist/ when
+	// the plugin updates and keeps data/, so the file survives updates; it also
+	// survives disabling and uninstalling.
 	const prefsFile = path.join(ctx.dataDirectory, "prefs.json");
 	const readPrefs = () => {
-		let saved = {};
-		try { saved = JSON.parse(fs.readFileSync(prefsFile, "utf8")); } catch { saved = {}; }
-		if (!saved || typeof saved !== "object") saved = {};
-		return {
-			color: COLORS.includes(saved.color) ? saved.color : "emerald",
-			filter: FILTERS.includes(saved.filter) ? saved.filter : "all",
-			shade: SHADES.includes(saved.shade) ? saved.shade : "actions",
-			goal: GOALS.includes(saved.goal) ? saved.goal : 0,
-		};
+		let text;
+		try { text = fs.readFileSync(prefsFile, "utf8"); } catch { return { prefs: normalizePrefs({}), newer: false, broken: false }; }
+		let saved;
+		try { saved = JSON.parse(text); } catch { saved = undefined; }
+		if (!saved || typeof saved !== "object" || Array.isArray(saved)) return { prefs: normalizePrefs({}), newer: false, broken: true };
+		// Files from 1.2 and earlier have no version; their fields are read as they are.
+		const newer = Number.isInteger(saved.version) && saved.version > PREFS_VERSION;
+		return { prefs: normalizePrefs(saved), newer, broken: false };
 	};
-	ctx.handle("getPrefs", () => readPrefs());
+	ctx.handle("getPrefs", () => readPrefs().prefs);
+	// Saves only the fields sent. { reset: true } goes back to the defaults.
 	ctx.handle("setPrefs", (input) => {
-		const next = readPrefs();
-		if (input && typeof input === "object") {
-			if (COLORS.includes(input.color)) next.color = input.color;
-			if (FILTERS.includes(input.filter)) next.filter = input.filter;
-			if (SHADES.includes(input.shade)) next.shade = input.shade;
-			if (GOALS.includes(input.goal)) next.goal = input.goal;
-		}
+		const current = readPrefs();
+		// A file written by a newer version of this plugin may hold choices this
+		// version doesn't know; overwriting it would lose them.
+		if (current.newer) throw new Error("Your settings were saved by a newer version of Activity heatmap, so this version won't change them. Update the plugin to change settings.");
+		const next = input && input.reset === true ? normalizePrefs({}) : mergePrefs(current.prefs, input);
 		fs.mkdirSync(ctx.dataDirectory, { recursive: true });
+		// Keep an unreadable file instead of overwriting it, so it can be recovered by hand.
+		if (current.broken) {
+			try { fs.renameSync(prefsFile, path.join(ctx.dataDirectory, "prefs.unreadable-" + Date.now() + ".json")); } catch { /* best effort */ }
+		}
 		const temp = prefsFile + ".tmp";
-		fs.writeFileSync(temp, JSON.stringify(next));
+		fs.writeFileSync(temp, JSON.stringify({ version: PREFS_VERSION, ...next }));
 		fs.renameSync(temp, prefsFile);
 		return next;
 	});

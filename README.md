@@ -1,30 +1,109 @@
 # Activity heatmap for LearnHarness
 
-A community plugin for [LearnHarness](https://github.com/amosblomqvist/learnharness) that shows which days you studied, how much, and how consistent you have been.
+See which days you studied, how much, and how steady you have been, in one page inside [LearnHarness](https://github.com/amosblomqvist/learnharness).
 
-- **Year grid:** one square per day, darker for more activity. The legend shows how many actions each shade stands for, and the shades use the same counts in every year. Hover a day (or move to it with the arrow keys) to see its actions and roughly how long you were active; click it or press Enter to see its sessions and jump to them.
-- **Streaks and totals:** current streak, longest streak, active days, actions and your best day.
-- **About you:** facts that update as you study, such as active time, words written, questions answered with the next milestone, and when you tend to study.
+![The activity heatmap: a year grid of study days with streak and total tiles above it and a hover card on one day](docs/images/heatmap.png)
+
+*Pictures on this page are drawn from the plugin's real output with made-up sample data. Your page uses your app's own theme and fonts.*
+
+## What you get
+
+- **Year grid:** one square per day, darker for more study. Hover a day, or move to it with the arrow keys, to see what you did. Click it or press Enter to list that day's sessions and jump to them.
+- **Streaks and totals:** current and longest streak, active days, actions, your best day and, if you like, total active time.
+- **Daily goal:** pick 15 to 120 minutes of active time. Days that met it get a dot, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
+- **Shade by time:** colour days by how long you were active instead of how many actions you took.
+- **About you:** facts that grow as you study, such as active time, words written, questions answered and when you tend to study.
 - **Rhythm charts:** activity by weekday and by hour of day.
-- **Shade by time:** colour days by how long you were active instead of by how many actions you took.
-- **Daily goal:** optionally pick a goal of 15 to 120 minutes of active time. Days that met it get a dot, and a tile shows today's progress. It is off by default and never sends reminders.
-- **Options:** filter by Teaching or Practice sessions, and choose one of five colours.
+- **Make it yours:** choose which tiles, facts and charts show, what the hover card says, the colour (or your own hex colour), how strict the shading is, the first day of the week, and the square shape and size.
 
-An "action" is a message you sent, a question you answered, or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages do not.
+![The About you facts and rhythm charts](docs/images/about-you.png)
 
-"Active time" is an estimate, not a timer: within a session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Sessions open at the same time are not counted twice, so a day with a single action shows "under a minute".
-
-<!-- Add a screenshot here: ![Activity heatmap](screenshot.png) -->
-
-## Requirements
-
-- LearnHarness 0.6.0 or newer (desktop app).
-- Nothing else. The plugin is plain JavaScript, so there is no build step and you do not need Node.js or Git.
+![Days shaded by active time, with a hover card showing the day's breakdown, first and last action, and the daily goal](docs/images/shade-by-time.png)
 
 ## Install
 
-1. **Download the plugin.** Go to the [Releases page](https://github.com/Huskhd/learnharness-activity-heatmap/releases) and download `activity-heatmap-1.0.0.zip`.
-2. **Find your plugins folder.** In LearnHarness, open **Settings → Community plugins** and copy the plugins directory path shown there. The usual locations are:
+You need LearnHarness 0.6.0 or newer on desktop.
+
+1. Open **Settings → Community plugins**.
+2. If the page says **Restricted mode**, click **Exit restricted mode**. Community plugins stay off until you do.
+3. Click **Browse** and search for **Activity heatmap**.
+4. Select it and click **Install**, then switch it on.
+5. If LearnHarness asks you to restart, close the app and open it again.
+6. Click **Activity heatmap** in the left sidebar. There is also a button on the graph screen.
+
+## Update
+
+When a new version is out, **Browse** shows an **Update** button on Activity heatmap. Click it and restart LearnHarness if asked.
+
+Your settings are kept. They live in the plugin's own `data` folder, and LearnHarness only replaces the plugin's code when it updates, turns it off or uninstalls it. If an older version ever finds settings saved by a newer one, it reads what it can but won't overwrite them.
+
+## Using it
+
+- **Filter:** All, Teaching or Practice sessions, from the buttons in the toolbar.
+- **Shade by:** actions or active time.
+- **Daily goal:** off, or 15 to 120 minutes.
+- **Colour:** click a swatch.
+- **Years:** the arrows next to the year step back and forward.
+
+Each of these is remembered between visits.
+
+## Customize
+
+Click **Customize** in the toolbar, or the settings button next to Activity heatmap in **Settings → Community plugins**. Changes show on the page straight away.
+
+![A customized heatmap: violet circles, large squares, a week starting on Sunday and the quick controls hidden](docs/images/customized.png)
+
+| Group | What you can change |
+| --- | --- |
+| **Look** | Colour (nine presets or your own `#rrggbb`), shade by, how strict the shading is, daily goal, session filter, first day of the week, square shape (rounded, square, circle) and size (small, medium, large) |
+| **Sections** | The quick controls in the toolbar, the stat tiles, legend, About you, each rhythm chart and the explanation at the bottom |
+| **Stat tiles** | Current streak, longest streak, active days, actions, active time, today's goal and best day |
+| **Hover card** | Actions, active time, messages, answers and practice, first and last action, number of sessions, and goal progress |
+| **About you** | Each fact on its own |
+
+**Reset to defaults** at the bottom puts everything back. On older versions of LearnHarness that have no plugin settings page, **Customize** opens the same options inside the heatmap page.
+
+## How the numbers are worked out
+
+An **action** is a message you sent, a question you answered or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages don't.
+
+**Active time** is an estimate, not a timer. Within one session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Sessions open at the same time are not counted twice.
+
+**Streak** means consecutive calendar days with at least one action, in your own time zone.
+
+**Shading** uses fixed amounts, so a shade means the same in every year and filter. You can pick how much a dark square takes:
+
+| Strictness | Actions per day | Active minutes per day |
+| --- | --- | --- |
+| Gentle | 1–2, 3–5, 6–10, 11+ | under 10, 10–19, 20–39, 40+ |
+| Standard (default) | 1–5, 6–15, 16–30, 31+ | under 15, 15–44, 45–89, 90+ |
+| Demanding | 1–10, 11–30, 31–60, 61+ | under 30, 30–89, 90–179, 180+ |
+
+**Daily goal** is met when a day's active time, in the sessions the filter shows, reaches the goal.
+
+## Your data and privacy
+
+- **Reads** your saved sessions and the size of your knowledge graph, on your own computer.
+- **Never changes** your sessions, graph or app settings.
+- **Writes one file**, `plugins/activity-heatmap/data/prefs.json`, with your choices. It is replaced in one step, so a crash can't leave it half written, and a file it can't read is set aside rather than deleted.
+- **Makes no network requests.** Nothing leaves your computer.
+- **Counts words, never copies them.** The page only receives timestamps and counts.
+
+LearnHarness plugins run with the same access as the app, so only install plugins you trust. This one is four short, unminified files you can read in the `dist` folder.
+
+## Troubleshooting
+
+- **Activity heatmap isn't in Browse.** Make sure restricted mode is off, and that your LearnHarness is 0.6.0 or newer.
+- **Switched on, but nothing in the sidebar.** Restart LearnHarness. Plugin code loads when the app starts.
+- **The page says "No activity yet".** Answer a question or send a message in any session, then open the page again.
+- **A setting won't save.** The page shows a note with **Try again**. If it keeps failing, check that the plugins folder isn't read-only.
+
+## Install by hand
+
+Use this only if you can't install from Browse.
+
+1. Download `activity-heatmap-<version>.zip` from the [Releases page](https://github.com/Huskhd/learnharness-activity-heatmap/releases).
+2. Open your plugins folder. On desktop, the folder button next to **Installed plugins** opens it. The usual places are:
 
    | System | Plugins folder |
    | --- | --- |
@@ -32,75 +111,29 @@ An "action" is a message you sent, a question you answered, or a practice submis
    | macOS | `~/Library/Application Support/LearnHarness/data/plugins` |
    | Linux | `~/.config/LearnHarness/data/plugins` |
 
-3. **Extract the zip into that folder.** You should end up with a folder named exactly `activity-heatmap` that contains a `dist` folder:
+3. Unzip it so you end up with `plugins/activity-heatmap/dist/manifest.json`. If your unzip tool added an extra folder, move `activity-heatmap` up into `plugins`.
+4. In **Settings → Community plugins**, click **Refresh**, switch Activity heatmap on and restart LearnHarness.
 
-   ```text
-   plugins/
-     activity-heatmap/
-       dist/
-         manifest.json
-         main.js
-         backend.cjs
-         styles.css
-   ```
-
-   The folder must be called `activity-heatmap`. If your unzip tool added an extra layer (for example `activity-heatmap-1.0.0/activity-heatmap/`), move the inner `activity-heatmap` folder up into `plugins`.
-4. **Refresh the list.** Back in **Settings → Community plugins**, click **Refresh**. "Activity heatmap" appears in the list, switched off.
-5. **Enable it.** Turn the plugin on.
-6. **Restart LearnHarness.** Close the app completely and open it again.
-7. **Open it.** Click **Activity heatmap** in the left sidebar. There is also a button on the graph screen.
-
-If you cloned or downloaded the repository instead of the release zip, copy its `dist` folder to `plugins/activity-heatmap/dist/` and continue from step 4.
-
-## Update
-
-1. Download the new release zip.
-2. Replace the `dist` folder inside `plugins/activity-heatmap/` with the new one. Leave the `data` folder next to it alone; it holds your colour, filter, shading and goal choices.
-3. Restart LearnHarness.
-
-## Uninstall
-
-1. Turn the plugin off in **Settings → Community plugins**.
-2. Close LearnHarness and delete the `plugins/activity-heatmap` folder.
-
-Your sessions and knowledge graph are not affected.
-
-## Troubleshooting
-
-- **The plugin is not in the list.** Check that `manifest.json` is at `plugins/activity-heatmap/dist/manifest.json`, with no extra folder in between, then click Refresh.
-- **It is listed with a version error.** Update LearnHarness to 0.6.0 or newer.
-- **Enabled, but nothing in the sidebar.** Restart LearnHarness; plugin code only loads at launch.
-- **The page says "No activity yet".** Answer a question or send a message in any session, then open the page again.
+To update by hand, replace only the `dist` folder and leave `data` next to it alone.
 
 ## Development
 
-The plugin needs no build. The `dist` folder is what ships. Tests are for development only and need Node.js 20 or newer:
+The `dist` folder is what ships, with no build step. Tests need Node.js 20 or newer:
 
 ```sh
 npm install
 npm test
+npm run package
 ```
 
-They cover how saved messages are counted, the calendar maths (midnight, daylight saving, leap days), streaks, shading, and the page itself in a simulated browser (hover, keyboard, filters, loading and saving).
+`npm run package` writes `release/activity-heatmap-<version>.zip` in the layout the LearnHarness catalog accepts.
 
-## Privacy and security
+### Releasing a new version
 
-LearnHarness plugins are trusted local code: they run inside the app with the same access to your computer as the app itself. Only install plugins you trust. This one is four short, unminified files, so you can read them before installing.
-
-What this plugin does:
-
-- **Reads** your saved sessions and the size of your knowledge graph, on your own machine.
-- **Never changes** your sessions, graph or settings.
-- **Writes one file:** `plugins/activity-heatmap/data/prefs.json`, holding your colour, filter, shading and goal choices.
-- **Makes no network requests.** Nothing leaves your computer, and there is no analytics or tracking.
-- **Counts words, never copies them.** The text of your answers stays in LearnHarness; the page only receives timestamps and counts.
-
-## How the numbers are worked out
-
-- **Streak:** consecutive calendar days with at least one action, in your local time zone. A streak stays alive until a full day passes with no activity.
-- **Active time:** within one session, the time between two actions counts when the gap is 15 minutes or less. Sessions open at the same time are not counted twice. It is an estimate.
-- **Square colour:** fixed counts of actions per day (0, 1–5, 6–15, 16–30, 31 or more), so a shade means the same in every year and filter. When shading by time: under 15, 15 to 44, 45 to 89, and 90 or more active minutes.
-- **Daily goal:** a day meets it when its active time, in the sessions shown by the filter, reaches the goal.
+1. Bump `version` in `dist/manifest.json` and merge to `main`.
+2. Run `npm run package`.
+3. Publish a GitHub release tagged `v<version>` (it must match the manifest) and attach the zip. Don't mark it as a pre-release.
+4. Keep the `learnharness-plugin` topic on this repository so the catalog can find it. New releases go through the catalog's review, so they may take a while to show up in Browse.
 
 ## License
 

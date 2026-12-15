@@ -2,10 +2,14 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" vie
 
 const COLORS = [
 	{ key: "emerald", label: "Emerald", value: "#10b981" },
+	{ key: "teal", label: "Teal", value: "#14b8a6" },
 	{ key: "blue", label: "Blue", value: "#3b82f6" },
+	{ key: "indigo", label: "Indigo", value: "#6366f1" },
 	{ key: "violet", label: "Violet", value: "#8b5cf6" },
-	{ key: "amber", label: "Amber", value: "#f59e0b" },
+	{ key: "pink", label: "Pink", value: "#ec4899" },
 	{ key: "rose", label: "Rose", value: "#f43f5e" },
+	{ key: "orange", label: "Orange", value: "#f97316" },
+	{ key: "amber", label: "Amber", value: "#f59e0b" },
 ];
 const FILTERS = [
 	{ key: "all", label: "All" },
@@ -17,6 +21,80 @@ const SHADES = [
 	{ key: "time", label: "Time" },
 ];
 const GOALS = [0, 15, 30, 45, 60, 90, 120];
+const SCALES = [
+	{ key: "light", label: "Gentle", hint: "Squares fill up with less activity" },
+	{ key: "standard", label: "Standard", hint: "" },
+	{ key: "heavy", label: "Demanding", hint: "Squares need more activity to fill up" },
+];
+const WEEK_STARTS = [{ key: "monday", label: "Monday" }, { key: "sunday", label: "Sunday" }];
+const SHAPES = [{ key: "rounded", label: "Rounded" }, { key: "square", label: "Square" }, { key: "circle", label: "Circle" }];
+const SIZES = [{ key: "small", label: "Small" }, { key: "medium", label: "Medium" }, { key: "large", label: "Large" }];
+
+/** Parts of the view the learner can show or hide, grouped as on the settings page. */
+const ITEMS = [
+	{ id: "section.controls", group: "Sections", label: "Quick controls in the toolbar", hint: "Shade by, daily goal and colour buttons above the heatmap", on: true },
+	{ id: "section.tiles", group: "Sections", label: "Stat tiles", on: true },
+	{ id: "section.legend", group: "Sections", label: "Legend under the heatmap", on: true },
+	{ id: "section.about", group: "Sections", label: "About you", on: true },
+	{ id: "section.weekday", group: "Sections", label: "By weekday chart", on: true },
+	{ id: "section.hour", group: "Sections", label: "By hour of day chart", on: true },
+	{ id: "section.footnote", group: "Sections", label: "Explanation at the bottom", on: true },
+	{ id: "tile.current", group: "Stat tiles", label: "Current streak", on: true },
+	{ id: "tile.longest", group: "Stat tiles", label: "Longest streak", on: true },
+	{ id: "tile.activeDays", group: "Stat tiles", label: "Active days in the year", on: true },
+	{ id: "tile.actions", group: "Stat tiles", label: "Actions in the year", on: true },
+	{ id: "tile.activeTime", group: "Stat tiles", label: "Active time in the year", on: false },
+	{ id: "tile.goal", group: "Stat tiles", label: "Today's goal", hint: "Only shows when a daily goal is set", on: true },
+	{ id: "tile.best", group: "Stat tiles", label: "Best day in the year", on: true },
+	{ id: "hover.actions", group: "Hover card", label: "Number of actions", on: true },
+	{ id: "hover.time", group: "Hover card", label: "Active time", on: true },
+	{ id: "hover.breakdown", group: "Hover card", label: "Messages, answers and practice", hint: "For example 4 messages · 2 answers", on: false },
+	{ id: "hover.span", group: "Hover card", label: "First and last action", hint: "For example From 09:00 to 10:30", on: false },
+	{ id: "hover.sessions", group: "Hover card", label: "Number of sessions", on: false },
+	{ id: "hover.goal", group: "Hover card", label: "Daily goal progress", hint: "Only shows when a daily goal is set", on: true },
+	{ id: "fact.activeTime", group: "About you", label: "Active time", on: true },
+	{ id: "fact.week", group: "About you", label: "This week", on: true },
+	{ id: "fact.answers", group: "About you", label: "Questions answered", on: true },
+	{ id: "fact.words", group: "About you", label: "Words written", on: true },
+	{ id: "fact.longest", group: "About you", label: "Longest answer", on: true },
+	{ id: "fact.graph", group: "About you", label: "Knowledge graph", on: true },
+	{ id: "fact.rhythm", group: "About you", label: "Your rhythm", on: true },
+	{ id: "fact.recent", group: "About you", label: "Last 30 days", on: true },
+	{ id: "fact.record", group: "About you", label: "Streak record", on: true },
+	{ id: "fact.checks", group: "About you", label: "Multiple-choice checks", on: true },
+	{ id: "fact.gaps", group: "About you", label: "Honest gaps", on: true },
+];
+const DEFAULT_SHOW = Object.fromEntries(ITEMS.map((item) => [item.id, item.on]));
+const HEX = /^#[0-9a-f]{6}$/i;
+const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0,
+	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", show: {} };
+const keysOf = (list) => list.map((x) => x.key);
+/** Option lists, in the same shape the backend exports, so a test can check they match. */
+const PREF_OPTIONS = {
+	COLORS: [...keysOf(COLORS), "custom"], FILTERS: keysOf(FILTERS), SHADES: keysOf(SHADES), GOALS,
+	SCALES: keysOf(SCALES), WEEK_STARTS: keysOf(WEEK_STARTS), SHAPES: keysOf(SHAPES), SIZES: keysOf(SIZES), SHOW_IDS: ITEMS.map((item) => item.id),
+};
+
+/** Copies the valid fields of `input` over `base`, as the backend does. */
+function mergePrefs(base, input) {
+	const next = { ...base, show: { ...base.show } };
+	if (!input || typeof input !== "object") return next;
+	const pick = (field, list) => { if (list.includes(input[field])) next[field] = input[field]; };
+	pick("color", PREF_OPTIONS.COLORS); pick("filter", PREF_OPTIONS.FILTERS); pick("shade", PREF_OPTIONS.SHADES);
+	pick("goal", GOALS); pick("scale", PREF_OPTIONS.SCALES); pick("weekStart", PREF_OPTIONS.WEEK_STARTS);
+	pick("cellShape", PREF_OPTIONS.SHAPES); pick("cellSize", PREF_OPTIONS.SIZES);
+	if (typeof input.customColor === "string" && HEX.test(input.customColor)) next.customColor = input.customColor.toLowerCase();
+	if (input.show && typeof input.show === "object" && !Array.isArray(input.show)) {
+		for (const id of PREF_OPTIONS.SHOW_IDS) if (typeof input.show[id] === "boolean") next.show[id] = input.show[id];
+	}
+	return next;
+}
+const normalizePrefs = (saved) => mergePrefs(DEFAULT_PREFS, saved);
+const UNSET = {};
+/** Whether `value` is a valid choice for a top-level preference field. */
+const accepts = (field, value) => field !== "show" && mergePrefs({ ...DEFAULT_PREFS, [field]: UNSET }, { [field]: value })[field] !== UNSET;
+const isShown = (prefs, id) => (prefs.show && typeof prefs.show[id] === "boolean" ? prefs.show[id] : DEFAULT_SHOW[id] !== false);
+const accentOf = (prefs) => (prefs.color === "custom" ? prefs.customColor : (COLORS.find((c) => c.key === prefs.color) || COLORS[0]).value);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TYPE_NAMES = [["message", "messages"], ["answer", "answers"], ["practice submission", "practice submissions"]];
@@ -27,6 +105,10 @@ const keyOf = (date) => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-
 const dateOfKey = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
 const dayNumber = (key) => { const [y, m, d] = key.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY_MS); };
 const mondayIndex = (date) => (date.getDay() + 6) % 7;
+/** Position of a date in its week: 0 is the first day, Monday or Sunday. */
+const weekIndex = (date, weekStart = "monday") => (weekStart === "sunday" ? date.getDay() : mondayIndex(date));
+/** Weekday names in display order. */
+const weekdayOrder = (weekStart = "monday") => (weekStart === "sunday" ? [WEEKDAYS[6], ...WEEKDAYS.slice(0, 6)] : WEEKDAYS);
 const plural = (n, [one, many]) => n + " " + (n === 1 ? one : many);
 const longDate = (date) => date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
@@ -34,13 +116,18 @@ const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 5
 const FOCUS_GAP_MS = 15 * 60 * 1000;
 const RHYTHM_MIN_ACTIONS = 10;
 /** Fixed action-count thresholds for shades 1 to 4, so colours mean the same in every year and filter. */
-const ACTION_LEVELS = [1, 6, 16, 31];
+const ACTION_SCALES = { light: [1, 3, 6, 11], standard: [1, 6, 16, 31], heavy: [1, 11, 31, 61] };
+const ACTION_LEVELS = ACTION_SCALES.standard;
 const levelOf = (value, thresholds) => thresholds.reduce((level, min) => (value >= min ? level + 1 : level), 0);
 /** Active-minute thresholds for shades 1 to 4 when shading by time. Any activity is at least shade 1. */
-const TIME_LEVELS = [0, 15, 45, 90];
-const TIME_RANGES = ["under 15 min", "15–44 min", "45–89 min", "90+ min"];
-/** Shade of one day: by action count, or by estimated active minutes. */
-const dayLevel = (day, shade) => (!day ? 0 : shade === "time" ? levelOf(day.activeMs / 60000, TIME_LEVELS) : levelOf(day.total, ACTION_LEVELS));
+const TIME_SCALES = { light: [0, 10, 20, 40], standard: [0, 15, 45, 90], heavy: [0, 30, 90, 180] };
+const TIME_LEVELS = TIME_SCALES.standard;
+/** Legend text for time shades: "under 15 min", "15–44 min", "45–89 min", "90+ min". */
+const timeRanges = (thresholds) => ["under " + thresholds[1] + " min", ...levelRanges(thresholds.slice(1), " min")];
+/** Shade of one day: by action count, or by estimated active minutes, on the chosen scale. */
+const dayLevel = (day, shade, scale = "standard") => (!day ? 0 : shade === "time"
+	? levelOf(day.activeMs / 60000, TIME_SCALES[scale] || TIME_LEVELS)
+	: levelOf(day.total, ACTION_SCALES[scale] || ACTION_LEVELS));
 const goalMet = (day, goal) => Boolean(goal && day && day.activeMs >= goal * 60000);
 const minutes = (ms) => Math.floor(ms / 60000);
 /** Legend text for each shade: "1–5", "6–15", "16–30", "31+". */
@@ -103,32 +190,32 @@ function addActiveTime(spans, days) {
 }
 
 /** Facts about the learner, recomputed from the event rows on every refresh. */
-function computeFacts(events, days, streak, graph) {
+function computeFacts(events, days, streak, graph, weekStart = "monday") {
 	const facts = [];
 	if (!events.length) return facts;
 	const sorted = events.slice().sort((a, b) => a[0] - b[0]);
 	const now = new Date();
-	const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayIndex(now)).getTime();
-	const lastWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayIndex(now) - 7).getTime();
+	const weekFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate() - weekIndex(now, weekStart)).getTime();
+	const lastWeekFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate() - weekIndex(now, weekStart) - 7).getTime();
 
 	// Active time: the same estimate the heatmap shows per day.
 	let focus = 0, focusWeek = 0;
 	for (const [start, end] of activeSpans(sorted)) {
 		focus += end - start;
-		if (end > weekStart) focusWeek += end - Math.max(start, weekStart);
+		if (end > weekFrom) focusWeek += end - Math.max(start, weekFrom);
 	}
-	if (focus >= 60000) facts.push({ label: "Active time", value: "≈ " + duration(focus),
+	if (focus >= 60000) facts.push({ id: "activeTime", label: "Active time", value: "≈ " + duration(focus),
 		detail: focusWeek >= 60000 && focusWeek < focus ? duration(focusWeek) + " of it this week" : "Time between actions in a session, not counting breaks over 15 minutes" });
 
 	// This week against last week.
 	let thisWeek = 0, lastWeek = 0;
-	for (const [at] of sorted) { if (at >= weekStart) thisWeek++; else if (at >= lastWeekStart) lastWeek++; }
+	for (const [at] of sorted) { if (at >= weekFrom) thisWeek++; else if (at >= lastWeekFrom) lastWeek++; }
 	let weekDetail;
-	if (lastWeek === 0) weekDetail = sorted[0][0] >= weekStart ? "Your first tracked week: this is the baseline to beat" : "Nothing last week, so every action is a comeback";
+	if (lastWeek === 0) weekDetail = sorted[0][0] >= weekFrom ? "Your first tracked week: this is the baseline to beat" : "Nothing last week, so every action is a comeback";
 	else if (thisWeek > lastWeek) weekDetail = "Up " + number(thisWeek - lastWeek) + " on last week's " + number(lastWeek);
 	else if (thisWeek === lastWeek) weekDetail = "Level with last week. One more puts you ahead";
 	else weekDetail = number(lastWeek - thisWeek + 1) + " more to beat last week's " + number(lastWeek);
-	facts.push({ label: "This week", value: plural(thisWeek, ["action", "actions"]), detail: weekDetail,
+	facts.push({ id: "week", label: "This week", value: plural(thisWeek, ["action", "actions"]), detail: weekDetail,
 		progress: lastWeek ? Math.min(1, thisWeek / lastWeek) : undefined });
 
 	// Answers and the next milestone.
@@ -136,7 +223,7 @@ function computeFacts(events, days, streak, graph) {
 	if (answers) {
 		const next = MILESTONES.find((m) => m > answers);
 		const previous = [...MILESTONES].reverse().find((m) => m <= answers) || 0;
-		facts.push({ label: "Questions answered", value: number(answers),
+		facts.push({ id: "answers", label: "Questions answered", value: number(answers),
 			detail: next ? number(next - answers) + " more to reach " + number(next) : "Past every milestone on the list",
 			progress: next ? (answers - previous) / (next - previous) : 1 });
 	}
@@ -145,17 +232,17 @@ function computeFacts(events, days, streak, graph) {
 	const written = sorted.reduce((sum, e) => sum + (e[3] || 0), 0);
 	if (written) {
 		const pages = written / 300;
-		facts.push({ label: "Words written", value: "≈ " + number(written),
+		facts.push({ id: "words", label: "Words written", value: "≈ " + number(written),
 			detail: pages >= 1 ? "About " + (pages >= 10 ? Math.round(pages) : pages.toFixed(1)) + " pages across messages, answers and practice" : "Typed or dictated in messages, answers and practice" });
 		// The first of equally long answers wins.
 		const longest = sorted.reduce((top, e) => (e[2] === 1 && (e[3] || 0) > (top ? top[3] || 0 : 0) ? e : top), null);
-		if (longest && (longest[3] || 0) >= 20) facts.push({ label: "Longest answer", value: number(longest[3]) + " words",
+		if (longest && (longest[3] || 0) >= 20) facts.push({ id: "longest", label: "Longest answer", value: number(longest[3]) + " words",
 			detail: "Answered on " + shortDate(new Date(longest[0])) });
 	}
 
 	// Knowledge graph size.
 	// Knowledge graph size: one graph for the whole app, so not filtered.
-	if (graph && graph.propositions) facts.push({ label: "Knowledge graph · all sessions", value: plural(graph.propositions, ["idea", "ideas"]),
+	if (graph && graph.propositions) facts.push({ id: "graph", label: "Knowledge graph · all sessions", value: plural(graph.propositions, ["idea", "ideas"]),
 		detail: graph.chains ? plural(graph.chains, ["reasoning chain connects", "reasoning chains connect"]) + " them" : "Not affected by the session filter" });
 
 	// Rhythm: when the learner tends to study.
@@ -168,7 +255,7 @@ function computeFacts(events, days, streak, graph) {
 		const persona = peakHour >= 5 && peakHour < 9 ? "Early bird" : peakHour < 12 && peakHour >= 9 ? "Morning learner"
 			: peakHour >= 12 && peakHour < 17 ? "Afternoon learner" : peakHour >= 17 && peakHour < 21 ? "Evening learner" : "Night owl";
 		const fullDays = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
-		facts.push({ label: "Your rhythm", value: persona, detail: "Most active around " + pad(peakHour) + ":00, and on " + fullDays[peakDay] });
+		facts.push({ id: "rhythm", label: "Your rhythm", value: persona, detail: "Most active around " + pad(peakHour) + ":00, and on " + fullDays[peakDay] });
 	}
 
 	// Consistency over the last 30 days.
@@ -177,31 +264,130 @@ function computeFacts(events, days, streak, graph) {
 	for (const key of days.keys()) { const n = dayNumber(key); if (n > today - 30 && n <= today) recent++; }
 	const first = new Date(sorted[0][0]);
 	const since = today - dayNumber(keyOf(first));
-	facts.push({ label: "Last 30 days", value: recent + " of 30 active",
+	facts.push({ id: "recent", label: "Last 30 days", value: recent + " of 30 active",
 		detail: since === 0 ? "You started today" : "Learning here for " + plural(since + 1, ["day", "days"]) + ", since " + shortDate(first),
 		progress: recent / 30 });
 
 	// Streak record.
-	if (streak.current > 0) facts.push({ label: "Streak record",
+	if (streak.current > 0) facts.push({ id: "record", label: "Streak record",
 		value: streak.current >= streak.longest ? "Personal best" : plural(streak.longest - streak.current + 1, ["day", "days"]) + " to go",
 		detail: streak.current >= streak.longest ? "This " + streak.current + "-day streak is your longest so far" : "Keep going to beat your record of " + plural(streak.longest, ["day", "days"]) });
 
 	// Honest signals.
 	const graded = sorted.filter((e) => e[4] === 1 || e[4] === 2).length;
 	const correct = sorted.filter((e) => e[4] === 1).length;
-	if (graded >= 3) facts.push({ label: "Multiple-choice checks", value: Math.round((correct / graded) * 100) + "% correct",
+	if (graded >= 3) facts.push({ id: "checks", label: "Multiple-choice checks", value: Math.round((correct / graded) * 100) + "% correct",
 		detail: "Across " + plural(graded, ["check", "checks"]), progress: correct / graded });
 	const unknown = sorted.filter((e) => e[4] === 3).length;
-	if (unknown) facts.push({ label: "Honest gaps", value: unknown + "× “I don’t know”",
+	if (unknown) facts.push({ id: "gaps", label: "Honest gaps", value: unknown + "× “I don’t know”",
 		detail: "Each one shows the teacher exactly where to start" });
 	return facts;
 }
 
-function readPref(name, fallback) {
-	try { return localStorage.getItem("activity-heatmap:" + name) || fallback; } catch { return fallback; }
+// Preferences: prefs.json in the plugin's data folder is the saved copy, and
+// it survives plugin updates. localStorage only gives the first paint, since
+// the app's local address (and so its storage) can change between launches.
+const CACHE_KEY = "activity-heatmap:prefs";
+function cachedPrefs() {
+	let saved = null;
+	try { saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch { saved = null; }
+	if (saved && typeof saved === "object") return normalizePrefs(saved);
+	// Version 1.2 and earlier cached each choice under its own key.
+	const legacy = {};
+	try {
+		for (const field of ["color", "filter", "shade", "goal"]) {
+			const value = localStorage.getItem("activity-heatmap:" + field);
+			if (value !== null) legacy[field] = field === "goal" ? Number(value) : value;
+		}
+	} catch { /* no storage */ }
+	return normalizePrefs(legacy);
 }
-function writePref(name, value) {
-	try { localStorage.setItem("activity-heatmap:" + name, value); } catch { /* preference only */ }
+
+/** Field names a patch touches: "color", or "show.tile.best" for one show toggle. */
+const fieldsOf = (patch) => Object.keys(patch).flatMap((key) => (key === "show" ? Object.keys(patch.show || {}).map((id) => "show." + id) : [key]));
+
+/**
+ * One preference store per activation, shared by every open heatmap and the
+ * settings page, so a change in one shows in the others at once. Saves go to
+ * the backend one at a time and send only what changed.
+ */
+function createPrefStore(ctx) {
+	let prefs = cachedPrefs();
+	let failed = null; // fields of saves that failed and have not been retried
+	const listeners = new Set();
+	const touched = new Set(); // fields changed here; a late first read must not undo them
+	const notify = () => { for (const listener of [...listeners]) listener(prefs, failed); };
+	const cache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(prefs)); } catch { /* first paint only */ } };
+	let queue = Promise.resolve();
+	const send = (input, fields) => {
+		const job = queue.then(() => ctx.call("setPrefs", input));
+		const result = job.then(() => {
+			if (failed) { for (const field of fields) failed.delete(field); if (!failed.size) failed = null; notify(); }
+			return true;
+		}, () => {
+			if (!failed) failed = new Set();
+			for (const field of fields) failed.add(field);
+			notify();
+			return false;
+		});
+		queue = result;
+		return result;
+	};
+	let ready = null;
+	const store = {
+		get: () => prefs,
+		subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+		/** Applies a patch now and saves it. Resolves true once saved, false if the save failed. */
+		set(patch) {
+			const next = mergePrefs(prefs, patch);
+			const fields = fieldsOf(patch).filter((field) => (field.startsWith("show.")
+				? DEFAULT_SHOW[field.slice(5)] !== undefined && typeof patch.show[field.slice(5)] === "boolean"
+				: field in DEFAULT_PREFS && accepts(field, patch[field])));
+			if (!fields.length) return Promise.resolve(false);
+			const input = {};
+			for (const field of fields) {
+				if (field.startsWith("show.")) { input.show = input.show || {}; input.show[field.slice(5)] = next.show[field.slice(5)]; }
+				else input[field] = next[field];
+			}
+			for (const field of fields) touched.add(field);
+			prefs = next; cache(); notify();
+			return send(input, fields);
+		},
+		/** Saves again the current value of every field whose save failed. */
+		retry() {
+			if (!failed) return Promise.resolve(true);
+			const patch = {};
+			for (const field of failed) {
+				if (field.startsWith("show.")) { patch.show = patch.show || {}; patch.show[field.slice(5)] = isShown(prefs, field.slice(5)); }
+				else patch[field] = prefs[field];
+			}
+			return store.set(patch);
+		},
+		/** Back to the defaults, here and in the saved file. */
+		reset() {
+			prefs = normalizePrefs({});
+			for (const field of [...Object.keys(DEFAULT_PREFS).filter((k) => k !== "show"), ...ITEMS.map((item) => "show." + item.id)]) touched.add(field);
+			failed = null; cache(); notify();
+			return send({ reset: true }, []);
+		},
+		/** Reads the saved copy once. Never rejects. */
+		load() {
+			if (ready) return ready;
+			ready = Promise.resolve().then(() => ctx.call("getPrefs", {})).then((saved) => {
+				if (!saved || typeof saved !== "object") return;
+				const next = normalizePrefs(saved);
+				for (const field of touched) {
+					if (field.startsWith("show.")) {
+						const id = field.slice(5);
+						if (typeof prefs.show[id] === "boolean") next.show[id] = prefs.show[id]; else delete next.show[id];
+					} else next[field] = prefs[field];
+				}
+				prefs = next; cache(); notify();
+			}).catch(() => { /* keep what we have */ });
+			return ready;
+		},
+	};
+	return store;
 }
 
 function el(tag, className, text, parent) {
@@ -252,27 +438,23 @@ function streaksOf(days, today) {
 
 const addDays = (key, n) => { const d = dateOfKey(key); return keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 
-function mountHeatmap(ctx, container, signal) {
+function mountHeatmap(ctx, container, signal, store, openCustomize) {
 	let alive = !signal.aborted;
 	let data = null;
 	let loadError = null;
 	let year = new Date().getFullYear();
-	let filter = readPref("filter", "all");
-	let color = readPref("color", "emerald");
-	let shade = SHADES.some((x) => x.key === readPref("shade", "")) ? readPref("shade", "") : "actions";
-	let goal = GOALS.includes(Number(readPref("goal", "0"))) ? Number(readPref("goal", "0")) : 0;
+	let prefs = store.get();
 	let selected = null;
 	let focusKey = null;
 	let renderedDay = keyOf(new Date());
-	// Preferences the learner changed in this view; a late initial read must not undo them.
-	const touched = new Set();
 
 	const root = el("div", "lh-heatmap", undefined, container);
-	const applyColor = () => {
-		const chosen = COLORS.find((c) => c.key === color) || COLORS[0];
-		root.style.setProperty("--hm-accent", chosen.value);
+	const applyLook = () => {
+		root.style.setProperty("--hm-accent", accentOf(prefs));
+		for (const shape of SHAPES) root.classList.toggle("hm-shape-" + shape.key, prefs.cellShape === shape.key);
+		for (const size of SIZES) root.classList.toggle("hm-size-" + size.key, prefs.cellSize === size.key);
 	};
-	applyColor();
+	applyLook();
 
 	const toolbar = el("div", "hm-toolbar", undefined, root);
 	const nav = el("div", "hm-nav", undefined, toolbar);
@@ -289,35 +471,47 @@ function mountHeatmap(ctx, container, signal) {
 		return [f.key, b];
 	});
 
-	const shadeGroup = el("div", "hm-segments", undefined, toolbar);
+	// Quick controls; the same choices are on the settings page.
+	const quick = el("div", "hm-quick", undefined, toolbar);
+	const shadeGroup = el("div", "hm-segments", undefined, quick);
 	shadeGroup.setAttribute("role", "group"); shadeGroup.setAttribute("aria-label", "Shade days by");
 	el("span", "hm-segment-label", "Shade by", shadeGroup);
 	const shadeButtons = SHADES.map((x) => {
 		const b = el("button", "hm-segment", x.label, shadeGroup); b.type = "button";
-		b.addEventListener("click", () => { shade = x.key; savePref("shade", shade); render(); });
+		b.addEventListener("click", () => change({ shade: x.key }));
 		return [x.key, b];
 	});
 
-	const goalLabel = el("label", "hm-goal-pick", undefined, toolbar);
+	const goalLabel = el("label", "hm-goal-pick", undefined, quick);
 	el("span", undefined, "Daily goal", goalLabel);
 	const goalSelect = el("select", "hm-select", undefined, goalLabel);
 	for (const value of GOALS) {
 		const option = el("option", undefined, value ? value + " min" : "Off", goalSelect);
 		option.value = String(value);
 	}
-	goalSelect.addEventListener("change", () => { goal = Number(goalSelect.value) || 0; savePref("goal", goal); render(); });
+	goalSelect.addEventListener("change", () => change({ goal: Number(goalSelect.value) || 0 }));
 
-	const swatches = el("div", "hm-swatches", undefined, toolbar);
+	const swatches = el("div", "hm-swatches", undefined, quick);
 	swatches.setAttribute("role", "group"); swatches.setAttribute("aria-label", "Heatmap colour");
 	const swatchButtons = COLORS.map((c) => {
 		const b = el("button", "hm-swatch", undefined, swatches); b.type = "button";
 		b.style.background = c.value; b.title = c.label; b.setAttribute("aria-label", c.label + " colour");
-		b.addEventListener("click", () => { color = c.key; savePref("color", color); applyColor(); syncControls(); });
+		b.addEventListener("click", () => change({ color: c.key }));
 		return [c.key, b];
 	});
+	// Shown only while a custom colour is chosen, so the choice is visible here too.
+	const customSwatch = el("button", "hm-swatch", undefined, swatches); customSwatch.type = "button";
+	customSwatch.setAttribute("aria-label", "Custom colour"); customSwatch.title = "Custom colour";
+	customSwatch.addEventListener("click", () => change({ color: "custom" }));
+
+	const customizeBtn = el("button", "hm-btn hm-customize", "Customize", toolbar); customizeBtn.type = "button";
+	customizeBtn.setAttribute("aria-haspopup", "true");
 
 	const prefNote = el("p", "hm-note", undefined, root); prefNote.hidden = true;
 	prefNote.setAttribute("role", "status");
+	const panel = el("section", "hm-card hm-panel", undefined, root); panel.hidden = true;
+	panel.setAttribute("aria-label", "Customize the heatmap");
+	let panelController = null;
 	const status = el("div", "hm-status", undefined, root);
 	status.setAttribute("role", "status");
 	const body = el("div", "hm-body", undefined, root);
@@ -327,16 +521,38 @@ function mountHeatmap(ctx, container, signal) {
 	prev.addEventListener("click", () => { year--; selected = null; render(); });
 	next.addEventListener("click", () => { year++; selected = null; render(); });
 	todayBtn.addEventListener("click", () => { year = new Date().getFullYear(); selected = keyOf(new Date()); focusKey = selected; render(); });
+	customizeBtn.addEventListener("click", () => {
+		// The app's own settings page when it has one; otherwise a panel here.
+		if (openCustomize && openCustomize()) return;
+		if (panelController) { closePanel(); return; }
+		panel.hidden = false; customizeBtn.setAttribute("aria-expanded", "true");
+		panelController = new AbortController();
+		const head = el("div", "hm-panel-head", undefined, panel);
+		el("h3", "hm-card-title", "Customize", head);
+		const close = el("button", "hm-link", "Done", head); close.type = "button";
+		close.addEventListener("click", closePanel);
+		mountSettingsPage(ctx, store, el("div", undefined, undefined, panel), panelController.signal);
+	});
+	function closePanel() {
+		if (panelController) panelController.abort();
+		panelController = null; panel.replaceChildren(); panel.hidden = true;
+		customizeBtn.setAttribute("aria-expanded", "false");
+	}
 
-	function setFilter(key) { filter = key; savePref("filter", filter); selected = null; render(); }
+	const change = (patch) => { store.set(patch); };
+	function setFilter(key) { selected = null; change({ filter: key }); }
 
 	function syncControls() {
 		yearLabel.textContent = String(year);
 		next.disabled = year >= new Date().getFullYear();
-		for (const [key, b] of segmentButtons) b.setAttribute("aria-pressed", String(key === filter));
-		for (const [key, b] of swatchButtons) b.setAttribute("aria-pressed", String(key === color));
-		for (const [key, b] of shadeButtons) b.setAttribute("aria-pressed", String(key === shade));
-		goalSelect.value = String(goal);
+		quick.hidden = !isShown(prefs, "section.controls");
+		for (const [key, b] of segmentButtons) b.setAttribute("aria-pressed", String(key === prefs.filter));
+		for (const [key, b] of swatchButtons) b.setAttribute("aria-pressed", String(key === prefs.color));
+		customSwatch.hidden = prefs.color !== "custom";
+		customSwatch.style.background = prefs.customColor;
+		customSwatch.setAttribute("aria-pressed", String(prefs.color === "custom"));
+		for (const [key, b] of shadeButtons) b.setAttribute("aria-pressed", String(key === prefs.shade));
+		goalSelect.value = String(prefs.goal);
 	}
 
 	/** One line of status text, with an optional button. */
@@ -390,6 +606,8 @@ function mountHeatmap(ctx, container, signal) {
 	function render() {
 		syncControls();
 		if (!data) return;
+		const { filter, shade, goal, scale, weekStart } = prefs;
+		const shown = (id) => isShown(prefs, id);
 		renderedDay = keyOf(new Date());
 		const hadGridFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".hm-grid"));
 		tooltip.hidden = true;
@@ -400,38 +618,45 @@ function mountHeatmap(ctx, container, signal) {
 		const yearTotal = yearDays.reduce((sum, [, day]) => sum + day.total, 0);
 		const best = yearDays.reduce((top, entry) => (!top || entry[1].total > top[1].total ? entry : top), null);
 		const streak = streaksOf(days, dayNumber(todayKey));
+		const filterLabel = (FILTERS.find((f) => f.key === filter) || FILTERS[0]).label;
 
 		if (loadError) showStatus("Couldn't refresh your activity, so this may be out of date. " + loadError, "Try again", () => load());
 		else if (!data.events.length) showStatus("No activity yet. Answer a question in a session and it will show up here.");
-		else if (!filtered.length) {
-			const label = (FILTERS.find((f) => f.key === filter) || FILTERS[0]).label;
-			showStatus("No " + label + " activity yet.", "Show all sessions", () => setFilter("all"));
-		} else showStatus("");
+		else if (!filtered.length) showStatus("No " + filterLabel + " activity yet.", "Show all sessions", () => setFilter("all"));
+		else showStatus("");
 
 		// Stat tiles
-		const tiles = el("div", "hm-tiles", undefined, body);
-		tile(tiles, "Current streak", plural(streak.current, ["day", "days"]),
-			streak.current === 0 ? "Study today to start one" : streak.doneToday ? "Today is done" : "Study today to keep it");
-		tile(tiles, "Longest streak", plural(streak.longest, ["day", "days"]));
-		tile(tiles, "Active days in " + year, String(yearDays.length));
-		tile(tiles, "Actions in " + year, String(yearTotal),
-			yearDays.length ? "≈ " + Math.round(yearTotal / yearDays.length) + " per active day" : undefined);
-		if (goal) {
-			const today = days.get(todayKey);
-			const done = today ? minutes(today.activeMs) : 0;
-			const metDays = yearDays.filter(([, day]) => goalMet(day, goal)).length;
-			const box = tile(tiles, "Today's goal", done + " of " + goal + " min",
-				(goalMet(today, goal) ? "Met today · " : "") + "Met on " + plural(metDays, ["day", "days"]) + " in " + year);
-			box.classList.add("hm-goal-tile");
-			const track = el("div", "hm-progress", undefined, box);
-			track.setAttribute("role", "progressbar");
-			track.setAttribute("aria-label", "Today's goal");
-			track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", String(goal));
-			track.setAttribute("aria-valuenow", String(Math.min(done, goal)));
-			el("div", "hm-progress-fill", undefined, track).style.width = Math.round(Math.min(1, done / goal) * 100) + "%";
+		if (shown("section.tiles")) {
+			const tiles = el("div", "hm-tiles", undefined, body);
+			if (shown("tile.current")) tile(tiles, "Current streak", plural(streak.current, ["day", "days"]),
+				streak.current === 0 ? "Study today to start one" : streak.doneToday ? "Today is done" : "Study today to keep it").classList.add("hm-tile-accent");
+			if (shown("tile.longest")) tile(tiles, "Longest streak", plural(streak.longest, ["day", "days"]));
+			if (shown("tile.activeDays")) tile(tiles, "Active days in " + year, String(yearDays.length));
+			if (shown("tile.actions")) tile(tiles, "Actions in " + year, number(yearTotal),
+				yearDays.length ? "≈ " + Math.round(yearTotal / yearDays.length) + " per active day" : undefined);
+			if (shown("tile.activeTime")) {
+				const active = yearDays.reduce((sum, [, day]) => sum + day.activeMs, 0);
+				tile(tiles, "Active time in " + year, active >= 60000 ? "≈ " + duration(active) : "–",
+					yearDays.length && active >= 60000 ? "≈ " + duration(active / yearDays.length) + " per active day" : undefined);
+			}
+			if (goal && shown("tile.goal")) {
+				const today = days.get(todayKey);
+				const done = today ? minutes(today.activeMs) : 0;
+				const metDays = yearDays.filter(([, day]) => goalMet(day, goal)).length;
+				const box = tile(tiles, "Today's goal", done + " of " + goal + " min",
+					(goalMet(today, goal) ? "Met today · " : "") + "Met on " + plural(metDays, ["day", "days"]) + " in " + year);
+				box.classList.add("hm-goal-tile");
+				const track = el("div", "hm-progress", undefined, box);
+				track.setAttribute("role", "progressbar");
+				track.setAttribute("aria-label", "Today's goal");
+				track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", String(goal));
+				track.setAttribute("aria-valuenow", String(Math.min(done, goal)));
+				el("div", "hm-progress-fill", undefined, track).style.width = Math.round(Math.min(1, done / goal) * 100) + "%";
+			}
+			if (shown("tile.best")) tile(tiles, "Best day in " + year, best ? number(best[1].total) : "–",
+				best ? dateOfKey(best[0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : undefined);
+			if (!tiles.children.length) tiles.remove();
 		}
-		tile(tiles, "Best day in " + year, best ? String(best[1].total) : "–",
-			best ? dateOfKey(best[0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : undefined);
 
 		// Heatmap grid. One day is in the tab order; arrow keys move between days.
 		const card = el("div", "hm-card", undefined, body);
@@ -439,13 +664,15 @@ function mountHeatmap(ctx, container, signal) {
 		const grid = el("div", "hm-grid", undefined, scroller);
 		grid.setAttribute("role", "group");
 		grid.setAttribute("aria-label", "Activity in " + year + ". Use the arrow keys to move between days and Enter to open one.");
-		[0, 2, 4].forEach((row) => {
-			const label = el("div", "hm-weekday", WEEKDAYS[row], grid);
+		const dayNames = weekdayOrder(weekStart);
+		dayNames.forEach((name, row) => {
+			if (!["Mon", "Wed", "Fri"].includes(name)) return;
+			const label = el("div", "hm-weekday", name, grid);
 			label.style.gridRow = String(row + 2); label.style.gridColumn = "1";
 			label.setAttribute("aria-hidden", "true");
 		});
 		const first = new Date(year, 0, 1);
-		const offset = mondayIndex(first);
+		const offset = weekIndex(first, weekStart);
 		const firstKey = keyOf(first), lastKey = keyOf(new Date(year, 11, 31));
 		const inYear = (key) => key && key >= firstKey && key <= lastKey;
 		const tabKey = inYear(focusKey) ? focusKey : inYear(selected) ? selected : inYear(todayKey) ? todayKey : firstKey;
@@ -453,7 +680,7 @@ function mountHeatmap(ctx, container, signal) {
 		for (let cursor = new Date(first); cursor.getFullYear() === year; cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)) {
 			const dayOfYear = Math.round((Date.UTC(year, cursor.getMonth(), cursor.getDate()) - Date.UTC(year, 0, 1)) / DAY_MS);
 			const column = Math.floor((dayOfYear + offset) / 7) + 2;
-			const row = mondayIndex(cursor) + 2;
+			const row = weekIndex(cursor, weekStart) + 2;
 			const key = keyOf(cursor);
 			if (cursor.getDate() === 1 && column - lastMonthColumn >= 3) {
 				const month = el("div", "hm-month", MONTHS[cursor.getMonth()], grid);
@@ -463,7 +690,7 @@ function mountHeatmap(ctx, container, signal) {
 			}
 			const day = days.get(key);
 			const total = day ? day.total : 0;
-			const cell = el("div", "hm-cell hm-l" + dayLevel(day, shade), undefined, grid);
+			const cell = el("div", "hm-cell hm-l" + dayLevel(day, shade, scale), undefined, grid);
 			if (goalMet(day, goal)) cell.classList.add("hm-goal-met");
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
@@ -480,28 +707,23 @@ function mountHeatmap(ctx, container, signal) {
 		if (focusCell && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = focusCell.offsetLeft - scroller.clientWidth / 2;
 		if (hadGridFocus && focusCell) focusCell.focus({ preventScroll: true });
 
-		const legend = el("div", "hm-legend", undefined, card);
-		el("span", undefined, shade === "time" ? "Active time per day" : "Actions per day", legend);
-		const ranges = ["0", ...(shade === "time" ? TIME_RANGES : levelRanges(ACTION_LEVELS))];
-		for (let level = 0; level <= 4; level++) {
-			const item = el("span", "hm-legend-item", undefined, legend);
-			el("span", "hm-cell hm-l" + level, undefined, item).setAttribute("aria-hidden", "true");
-			el("span", undefined, ranges[level], item);
-		}
-		if (goal) {
-			const item = el("span", "hm-legend-item hm-legend-goal", undefined, legend);
-			el("span", "hm-cell hm-l0 hm-goal-met", undefined, item).setAttribute("aria-hidden", "true");
-			el("span", undefined, "goal met", item);
+		if (shown("section.legend")) {
+			const legend = el("div", "hm-legend", undefined, card);
+			el("span", undefined, shade === "time" ? "Active time per day" : "Actions per day", legend);
+			const ranges = ["0", ...(shade === "time" ? timeRanges(TIME_SCALES[scale] || TIME_LEVELS) : levelRanges(ACTION_SCALES[scale] || ACTION_LEVELS))];
+			for (let level = 0; level <= 4; level++) {
+				const item = el("span", "hm-legend-item", undefined, legend);
+				el("span", "hm-cell hm-l" + level, undefined, item).setAttribute("aria-hidden", "true");
+				el("span", undefined, ranges[level], item);
+			}
+			if (goal) {
+				const item = el("span", "hm-legend-item hm-legend-goal", undefined, legend);
+				el("span", "hm-cell hm-l0 hm-goal-met", undefined, item).setAttribute("aria-hidden", "true");
+				el("span", undefined, "goal met", item);
+			}
 		}
 
-		const describeDay = (key) => {
-			const day = days.get(key);
-			const date = longDate(dateOfKey(key));
-			if (!day) return [date, key > todayKey ? "Hasn't happened yet" : "No activity"];
-			const lines = [date, plural(day.total, ["action", "actions"]) + " · " + activeText(day.activeMs)];
-			if (goal) lines.push(goalMet(day, goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + goal + " min goal");
-			return lines;
-		};
+		const describeDay = (key) => describeDayLines(days.get(key), key, todayKey, prefs);
 		const cellOf = (target) => (target && target.closest ? target.closest(".hm-grid .hm-cell") : null);
 		const toggleDay = (key) => { selected = selected === key ? null : key; focusKey = key; render(); };
 		grid.addEventListener("mouseover", (event) => {
@@ -564,15 +786,16 @@ function mountHeatmap(ctx, container, signal) {
 		}
 
 		// Facts about the learner (all time, for the chosen session type)
-		const facts = computeFacts(filtered, days, streak, data.graph);
+		const facts = shown("section.about") ? computeFacts(filtered, days, streak, data.graph, weekStart).filter((fact) => shown("fact." + fact.id)) : [];
 		if (facts.length) {
 			const about = el("section", "hm-about", undefined, body);
 			const heading = el("div", "hm-about-head", undefined, about);
 			el("h3", "hm-card-title", "About you", heading);
-			el("span", "hm-muted", "All time" + (filter === "all" ? "" : " · " + (FILTERS.find((f) => f.key === filter) || FILTERS[0]).label + " sessions") + " · updates as you study", heading);
+			el("span", "hm-muted", "All time" + (filter === "all" ? "" : " · " + filterLabel + " sessions") + " · updates as you study", heading);
 			const factGrid = el("div", "hm-facts", undefined, about);
 			for (const fact of facts) {
 				const box = el("div", "hm-fact", undefined, factGrid);
+				box.dataset.fact = fact.id;
 				el("div", "hm-tile-label", fact.label, box);
 				el("div", "hm-fact-value", fact.value, box);
 				el("div", "hm-tile-hint", fact.detail, box);
@@ -584,47 +807,37 @@ function mountHeatmap(ctx, container, signal) {
 		}
 
 		// Rhythm charts for the selected year
-		const weekdayTotals = new Array(7).fill(0), hourTotals = new Array(24).fill(0);
-		for (const [key, day] of yearDays) {
-			weekdayTotals[mondayIndex(dateOfKey(key))] += day.total;
-			day.hours.forEach((n, hour) => { hourTotals[hour] += n; });
+		if (shown("section.weekday") || shown("section.hour")) {
+			const weekdayTotals = new Array(7).fill(0), hourTotals = new Array(24).fill(0);
+			for (const [key, day] of yearDays) {
+				weekdayTotals[weekIndex(dateOfKey(key), weekStart)] += day.total;
+				day.hours.forEach((n, hour) => { hourTotals[hour] += n; });
+			}
+			const charts = el("div", "hm-charts", undefined, body);
+			if (!(shown("section.weekday") && shown("section.hour"))) charts.classList.add("hm-charts-single");
+			if (shown("section.weekday")) bars(charts, "By weekday · " + year, dayNames, weekdayTotals, (i, n) => dayNames[i] + ": " + plural(n, ["action", "actions"]));
+			if (shown("section.hour")) bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => (hour % 6 === 0 ? pad(hour) : "")), hourTotals,
+				(hour, n) => pad(hour) + ":00–" + pad(hour) + ":59: " + plural(n, ["action", "actions"]));
 		}
-		const charts = el("div", "hm-charts", undefined, body);
-		bars(charts, "By weekday · " + year, WEEKDAYS, weekdayTotals, (i, n) => WEEKDAYS[i] + ": " + plural(n, ["action", "actions"]));
-		bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => (hour % 6 === 0 ? pad(hour) : "")), hourTotals,
-			(hour, n) => pad(hour) + ":00–" + pad(hour) + ":59: " + plural(n, ["action", "actions"]));
 
-		el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts (or fixed minutes when shading by time), so they mean the same in every year. The daily goal counts active time in the sessions shown. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks.", body);
+		if (shown("section.footnote")) el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts (or fixed minutes when shading by time), so they mean the same in every year. The daily goal counts active time in the sessions shown. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks. Customize changes what shows here.", body);
 	}
 
-	// Preferences: the plugin's backend file is the saved copy; localStorage only
-	// gives the first paint. Saves go one at a time and send only what changed.
-	let saveQueue = Promise.resolve();
-	function savePref(field, value) {
-		touched.add(field);
-		writePref(field, value);
-		saveQueue = saveQueue.then(() => ctx.call("setPrefs", { [field]: value })).then(
-			() => { if (alive) prefNote.hidden = true; },
-			() => {
-				if (!alive) return;
-				prefNote.replaceChildren();
-				prefNote.hidden = false;
-				el("span", undefined, "Couldn't save that choice, so it only lasts until you close this page. ", prefNote);
-				const retry = el("button", "hm-link", "Try again", prefNote); retry.type = "button";
-				retry.addEventListener("click", () => savePref(field, { color, filter, shade, goal }[field]));
-			});
+	function showSaveState(failed) {
+		if (!failed) { prefNote.hidden = true; return; }
+		prefNote.replaceChildren();
+		prefNote.hidden = false;
+		el("span", undefined, "Couldn't save that choice, so it only lasts until you close this page. ", prefNote);
+		const retry = el("button", "hm-link", "Try again", prefNote); retry.type = "button";
+		retry.addEventListener("click", () => store.retry());
 	}
-	async function loadPrefs() {
-		try {
-			const prefs = await ctx.call("getPrefs", {});
-			if (!alive || !prefs) return;
-			if (!touched.has("color") && prefs.color) color = prefs.color;
-			if (!touched.has("filter") && prefs.filter) filter = prefs.filter;
-			if (!touched.has("shade") && SHADES.some((x) => x.key === prefs.shade)) shade = prefs.shade;
-			if (!touched.has("goal") && GOALS.includes(prefs.goal)) goal = prefs.goal;
-			applyColor(); render();
-		} catch { /* keep defaults */ }
-	}
+	const offPrefs = store.subscribe((next, failed) => {
+		if (!alive) return;
+		const filterChanged = next.filter !== prefs.filter;
+		prefs = next;
+		if (filterChanged) selected = null;
+		applyLook(); showSaveState(failed); render();
+	});
 
 	// Loading: one read at a time. A change notice that arrives during a read
 	// queues exactly one more read, so an older answer never replaces a newer one.
@@ -675,7 +888,7 @@ function mountHeatmap(ctx, container, signal) {
 
 	syncControls();
 	showStatus("Loading your activity…");
-	loadPrefs().then(load);
+	store.load().then(load);
 
 	let torn = false;
 	const teardown = () => {
@@ -683,18 +896,159 @@ function mountHeatmap(ctx, container, signal) {
 		torn = true; alive = false;
 		clearTimeout(reloadTimer); clearTimeout(midnightTimer);
 		document.removeEventListener("visibilitychange", onVisible);
-		offEvent(); offResync();
+		offEvent(); offResync(); offPrefs();
+		if (panelController) panelController.abort();
 		root.remove();
 	};
 	signal.addEventListener("abort", teardown, { once: true });
 	return teardown;
 }
 
+/** Hover card lines for one day: the date, then the lines the learner chose. */
+function describeDayLines(day, key, todayKey, prefs) {
+	const shown = (id) => isShown(prefs, id);
+	const date = longDate(dateOfKey(key));
+	if (!day) return [date, key > todayKey ? "Hasn't happened yet" : "No activity"];
+	const lines = [date];
+	const head = [shown("hover.actions") ? plural(day.total, ["action", "actions"]) : null, shown("hover.time") ? activeText(day.activeMs) : null].filter(Boolean);
+	if (head.length) lines.push(head.join(" · "));
+	if (shown("hover.breakdown")) lines.push(day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean).join(" · "));
+	if (shown("hover.span")) lines.push(day.last > day.first ? "From " + clock(day.first) + " to " + clock(day.last) : "At " + clock(day.first));
+	if (shown("hover.sessions")) lines.push("In " + plural(day.sessions.size, ["session", "sessions"]));
+	if (prefs.goal && shown("hover.goal")) lines.push(goalMet(day, prefs.goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + prefs.goal + " min goal");
+	return lines;
+}
+
+/** Settings rows, grouped as they appear on the settings page. */
+function settingsGroups(prefs, store) {
+	const save = async (patch) => { if (!(await store.set(patch))) throw new Error("Couldn't save this setting. Try again."); };
+	const options = (list) => list.map((x) => ({ value: x.key, label: x.label }));
+	const look = [
+		{ key: "color", type: "dropdown", label: "Colour", value: prefs.color,
+			options: [...options(COLORS), { value: "custom", label: "Custom" }], onChange: (value) => save({ color: value }) },
+		{ key: "customColor", type: "text", label: "Custom colour", value: prefs.customColor,
+			description: "A six-digit hex colour like #10b981. Used when Colour is Custom.",
+			validate: (value) => (HEX.test(String(value).trim()) ? undefined : "Use a six-digit hex colour like #10b981."),
+			onChange: (value) => save({ customColor: String(value).trim(), color: "custom" }) },
+		{ key: "shade", type: "dropdown", label: "Shade squares by", value: prefs.shade,
+			description: "Count actions, or estimated active minutes.", options: [{ value: "actions", label: "Actions" }, { value: "time", label: "Active time" }],
+			onChange: (value) => save({ shade: value }) },
+		{ key: "scale", type: "dropdown", label: "Shading scale", value: prefs.scale,
+			description: "Gentle fills squares with less activity; Demanding needs more.", options: options(SCALES),
+			onChange: (value) => save({ scale: value }) },
+		{ key: "goal", type: "dropdown", label: "Daily goal", value: String(prefs.goal),
+			description: "Days that reach this much active time get a dot.",
+			options: GOALS.map((g) => ({ value: String(g), label: g ? g + " minutes" : "Off" })), onChange: (value) => save({ goal: Number(value) }) },
+		{ key: "filter", type: "dropdown", label: "Sessions shown", value: prefs.filter, options: options(FILTERS).map((o) => (o.value === "all" ? { ...o, label: "All sessions" } : o)),
+			onChange: (value) => save({ filter: value }) },
+		{ key: "weekStart", type: "dropdown", label: "Weeks start on", value: prefs.weekStart, options: options(WEEK_STARTS),
+			onChange: (value) => save({ weekStart: value }) },
+		{ key: "cellShape", type: "dropdown", label: "Square shape", value: prefs.cellShape, options: options(SHAPES),
+			onChange: (value) => save({ cellShape: value }) },
+		{ key: "cellSize", type: "dropdown", label: "Square size", value: prefs.cellSize, options: options(SIZES),
+			onChange: (value) => save({ cellSize: value }) },
+	];
+	const groups = [{ title: "Look", rows: look }];
+	for (const item of ITEMS) {
+		let group = groups.find((g) => g.title === item.group);
+		if (!group) { group = { title: item.group, rows: [] }; groups.push(group); }
+		group.rows.push({ key: item.id, type: "toggle", label: item.label, description: item.hint, value: isShown(prefs, item.id),
+			onChange: (value) => save({ show: { [item.id]: value === true } }) });
+	}
+	return groups;
+}
+
+/**
+ * The settings page: one titled group of rows per part of the view. Uses the
+ * app's own settings rows when it has them, plain controls otherwise.
+ */
+function mountSettingsPage(ctx, store, container, signal) {
+	const root = el("div", "hm-settings", undefined, container);
+	el("p", "hm-settings-intro", "Choose what the Activity heatmap shows. Changes apply right away and are kept when the plugin updates.", root);
+	const native = ctx.ui && typeof ctx.ui.mountSettingsRows === "function";
+	const handles = settingsGroups(store.get(), store).map((group) => {
+		const section = el("section", "hm-settings-group", undefined, root);
+		el("h3", "hm-settings-title", group.title, section);
+		const slot = el("div", undefined, undefined, section);
+		if (native) {
+			try { return ctx.ui.mountSettingsRows(slot, { rows: group.rows }, { signal }); } catch { /* fall back below */ }
+		}
+		return mountPlainRows(slot, group.rows);
+	});
+	const footer = el("div", "hm-settings-footer", undefined, root);
+	const reset = el("button", "hm-btn", "Reset to defaults", footer); reset.type = "button";
+	reset.addEventListener("click", () => { store.reset(); });
+	const off = store.subscribe((prefs) => {
+		if (signal.aborted) return;
+		settingsGroups(prefs, store).forEach((group, i) => handles[i] && handles[i].update({ rows: group.rows }));
+	});
+	const teardown = () => { off(); for (const handle of handles) { try { handle.dispose(); } catch { /* already gone */ } } root.remove(); };
+	if (signal.aborted) teardown(); else signal.addEventListener("abort", teardown, { once: true });
+	return teardown;
+}
+
+/** Plain HTML settings rows, for apps without ctx.ui. Same row shape and update handle. */
+function mountPlainRows(container, rows) {
+	const list = el("div", "hm-rows", undefined, container);
+	let current = rows;
+	const draw = () => {
+		const focused = document.activeElement && list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+		list.replaceChildren();
+		for (const row of current) {
+			const line = el("div", "hm-row", undefined, list);
+			const id = "hm-row-" + row.key.replace(/[^a-z0-9]+/gi, "-");
+			const text = el("div", "hm-row-text", undefined, line);
+			const label = el("label", "hm-row-label", row.label, text); label.htmlFor = id;
+			if (row.description) el("div", "hm-row-hint", row.description, text);
+			const error = el("div", "hm-row-error", undefined, text); error.hidden = true; error.setAttribute("role", "alert");
+			const commit = async (value) => {
+				const message = row.validate && row.validate(value);
+				if (message) { error.textContent = message; error.hidden = false; return; }
+				error.hidden = true;
+				try { await row.onChange(value); } catch (e) { error.textContent = e instanceof Error ? e.message : String(e); error.hidden = false; }
+			};
+			let control;
+			if (row.type === "toggle") {
+				control = el("input", "hm-row-check", undefined, line); control.type = "checkbox"; control.checked = row.value;
+				control.addEventListener("change", () => commit(control.checked));
+			} else if (row.type === "dropdown") {
+				control = el("select", "hm-select", undefined, line);
+				for (const option of row.options) el("option", undefined, option.label, control).value = option.value;
+				control.value = row.value;
+				control.addEventListener("change", () => commit(control.value));
+			} else {
+				control = el("input", "hm-row-input", undefined, line); control.type = "text"; control.value = String(row.value);
+				control.addEventListener("change", () => commit(control.value));
+			}
+			control.id = id; control.dataset.key = row.key;
+			if (row.disabled) control.disabled = true;
+			if (row.key === focused) control.focus();
+		}
+	};
+	draw();
+	return { update(props) { current = props.rows; draw(); }, dispose() { list.remove(); } };
+}
+
 export function activate(ctx) {
+	const store = createPrefStore(ctx);
+	store.load();
+	// The app's settings page (LearnHarness 0.9 and later). Older apps get the
+	// same controls in a panel inside the view.
+	let hasSettingsPage = false;
+	if (typeof ctx.registerSettings === "function") {
+		try {
+			ctx.registerSettings({ mount: (container, signal) => mountSettingsPage(ctx, store, container, signal) });
+			hasSettingsPage = true;
+		} catch { hasSettingsPage = false; }
+	}
+	const openCustomize = () => {
+		if (!hasSettingsPage || !ctx.app || typeof ctx.app.openSettings !== "function") return false;
+		try { ctx.app.openSettings(); return true; } catch { return false; }
+	};
 	ctx.registerView({
 		id: "heatmap",
 		name: "Activity",
-		mount: (container, signal) => mountHeatmap(ctx, container, signal),
+		mount: (container, signal) => mountHeatmap(ctx, container, signal, store, openCustomize),
 	});
 	ctx.registerAction({ id: "open", name: "Activity heatmap", icon: ICON, run: () => ctx.app.openView("heatmap") });
 	ctx.placeAction({ id: "sidebar-open", actionId: "open", location: "sidebar" });
@@ -702,4 +1056,8 @@ export function activate(ctx) {
 }
 
 // Pure helpers, exported for the tests in tests/. The app only calls activate.
-export { dayLevel, goalMet, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber };
+export {
+	dayLevel, goalMet, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
+	ACTION_SCALES, TIME_SCALES, timeRanges, weekIndex, weekdayOrder, mergePrefs, normalizePrefs, isShown, accentOf, PREF_OPTIONS, ITEMS, DEFAULT_SHOW,
+	createPrefStore, describeDayLines, settingsGroups, mountSettingsPage,
+};

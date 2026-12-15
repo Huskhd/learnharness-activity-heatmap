@@ -28,7 +28,7 @@
 .lh-heatmap .hm-segments { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 0.5rem; }
 .lh-heatmap .hm-segment { height: 1.625rem; padding: 0 0.75rem; border: 0; border-radius: 0.375rem; background: transparent; color: var(--hm-muted); }
 .lh-heatmap .hm-segment[aria-pressed="true"] { background: var(--hm-empty); color: var(--foreground); }
-.lh-heatmap .hm-swatches { display: flex; gap: 0.375rem; margin-left: auto; }
+.lh-heatmap .hm-swatches { display: flex; gap: 0.375rem; }
 .lh-heatmap .hm-swatch { width: 1rem; height: 1rem; padding: 0; border: 0; border-radius: 999px; opacity: 0.45; }
 .lh-heatmap .hm-swatch:hover { opacity: 0.8; }
 .lh-heatmap .hm-swatch[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--background), 0 0 0 3.5px var(--foreground); }
@@ -42,7 +42,7 @@
 .lh-heatmap .hm-tile, .lh-heatmap .hm-card { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.875rem 1rem; }
 .lh-heatmap .hm-tile-label { font-size: 0.75rem; color: var(--hm-muted); }
 .lh-heatmap .hm-tile-value { margin-top: 0.125rem; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lh-heatmap .hm-tile:first-child .hm-tile-value { color: var(--hm-accent); }
+.lh-heatmap .hm-tile-accent .hm-tile-value { color: var(--hm-accent); }
 .lh-heatmap .hm-tile-hint { font-size: 0.75rem; color: var(--hm-muted); }
 .lh-heatmap .hm-card-title { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
 
@@ -117,3 +117,30 @@
 .lh-heatmap .hm-cell.hm-goal-met { position: relative; }
 .lh-heatmap .hm-cell.hm-goal-met::after { content: ""; position: absolute; inset: 0; margin: auto; width: 5px; height: 5px; border-radius: 999px; background: var(--background); box-shadow: 0 0 0 1px var(--foreground); }
 .lh-heatmap .hm-goal-tile .hm-progress { margin-top: 0.5rem; }
+
+/* Customization */
+.lh-heatmap [hidden] { display: none !important; }
+.lh-heatmap .hm-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-left: auto; }
+.lh-heatmap .hm-quick[hidden] + .hm-customize, .lh-heatmap .hm-customize { margin-left: auto; }
+.lh-heatmap .hm-quick:not([hidden]) + .hm-customize { margin-left: 0; }
+.lh-heatmap.hm-size-small { --hm-cell: 10px; --hm-gap: 2px; }
+.lh-heatmap.hm-size-large { --hm-cell: 15px; --hm-gap: 2px; }
+.lh-heatmap.hm-shape-square .hm-cell { border-radius: 1px; }
+.lh-heatmap.hm-shape-circle .hm-cell { border-radius: 999px; }
+.lh-heatmap .hm-charts.hm-charts-single { grid-template-columns: minmax(0, 1fr); }
+.lh-heatmap .hm-panel { margin-bottom: 1rem; }
+.lh-heatmap .hm-panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.5rem; }
+
+.hm-settings { display: flex; flex-direction: column; gap: 1.25rem; font-size: 0.875rem; }
+.hm-settings-intro { margin: 0; color: color-mix(in oklab, var(--foreground) 62%, transparent); }
+.hm-settings-title { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: color-mix(in oklab, var(--foreground) 62%, transparent); }
+.hm-settings-footer { display: flex; justify-content: flex-start; }
+.hm-settings .hm-btn { height: 2rem; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hm-settings .hm-rows { display: flex; flex-direction: column; gap: 0.25rem; }
+.hm-settings .hm-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); }
+.hm-settings .hm-row-label { font-weight: 500; }
+.hm-settings .hm-row-hint { font-size: 0.75rem; color: color-mix(in oklab, var(--foreground) 62%, transparent); }
+.hm-settings .hm-row-error { font-size: 0.75rem; color: #e11d48; }
+.hm-settings .hm-row-check { width: 1rem; height: 1rem; accent-color: var(--hm-accent, #10b981); }
+.hm-settings .hm-select, .hm-settings .hm-row-input { height: 2rem; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; background: transparent; color: var(--foreground); font: inherit; }
+.hm-settings .hm-row-input { width: 8rem; }

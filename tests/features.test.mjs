@@ -33,10 +33,11 @@ test("the backend keeps only known shade and goal values", () => {
 	const backend = createRequire(import.meta.url)("../dist/backend.cjs");
 	const handlers = {};
 	backend.activate({ dataDirectory: mkdtempSync(join(tmpdir(), "hm-")), handle: (name, fn) => { handlers[name] = fn; }, learning: {} });
-	assert.deepEqual(handlers.getPrefs(), { color: "emerald", filter: "all", shade: "actions", goal: 0 });
+	const pick = (p) => ({ color: p.color, filter: p.filter, shade: p.shade, goal: p.goal });
+	assert.deepEqual(pick(handlers.getPrefs()), { color: "emerald", filter: "all", shade: "actions", goal: 0 });
 	handlers.setPrefs({ shade: "time", goal: 45 });
 	handlers.setPrefs({ shade: "loud", goal: 7 });
-	assert.deepEqual(handlers.getPrefs(), { color: "emerald", filter: "all", shade: "time", goal: 45 });
+	assert.deepEqual(pick(handlers.getPrefs()), { color: "emerald", filter: "all", shade: "time", goal: 45 });
 });
 
 function mount(prefs) {
