@@ -183,7 +183,7 @@ With the **Polygons** shape, every day is a rough polygon, like a small rock, wi
 
 An **action** is a message you sent, a question you asked in the side helper, a question you answered or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages don't.
 
-**Active time** is an estimate, not a timer. Within one session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Time spent waiting for the teacher's reply counts too, up to 15 minutes. Sessions open at the same time are not counted twice. Time before your first action and reading time after the last reply aren't counted.
+**Active time** is the estimate described in [How active time is logged](#how-active-time-is-logged).
 
 **Times of day** in the hover card, the day list, the rhythm fact and the hour chart follow your time format setting.
 
@@ -198,6 +198,23 @@ An **action** is a message you sent, a question you asked in the side helper, a 
 | Demanding | 1–10, 11–30, 31–60, 61+ | under 30, 30–89, 90–179, 180+ |
 
 **Daily goal** is met when a day's active time, in the sessions the filter shows, reaches the goal. When you shade by goal, squares fill in four steps: under a third, a third to two thirds, over two thirds, and goal met.
+
+### How active time is logged
+
+The plugin doesn't run a timer or watch what you do in the app. Active time is worked out each time the page opens, from the timestamps LearnHarness already saves with every session. That is why it also covers days from before you installed the plugin.
+
+| Counted as active | Not counted |
+| --- | --- |
+| The time between two actions in the same session, when they are 15 minutes or less apart | A gap of more than 15 minutes between actions, which counts as a break |
+| Waiting for the teacher's reply after an action, up to 15 minutes and until your next action | A reply that finishes more than 15 minutes after your action |
+| Overlapping time in sessions open together, counted once | Time before your first action of a stretch |
+| | Reading after the last reply, when no action follows |
+
+For example, say you send messages at 10:00, 10:10 and 10:40, and the teacher replies 2 minutes after each. That gives 14 minutes. The first 12 run from 10:00 to the reply at 10:12. The 28 minutes after that count as a break, and the wait from 10:40 to 10:42 adds the last 2.
+
+Time that runs past midnight is split between the two days. A single action with no reply to wait for adds a square to the grid but no minutes.
+
+Live timer plugins, such as Study Timer, count time while the window is in focus and you are using it, on any page. They will usually show a different total. Both numbers are correct for what they measure.
 
 ## Your data and privacy
 
