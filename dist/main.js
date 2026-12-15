@@ -34,6 +34,54 @@ const duration = (ms) => {
 	return Math.floor(minutes / 60) + "h " + pad(minutes % 60) + "m";
 };
 const shortDate = (date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const clock = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const activeText = (ms) => (ms >= 60000 ? "≈ " + duration(ms) + " active" : "under a minute active");
+
+/**
+ * Estimated active time. Within one session, the gap between two actions
+ * counts when it is 15 minutes or less; longer gaps count as breaks. Spans
+ * from sessions open at the same time are merged so they are not counted
+ * twice. Returns sorted, non-overlapping [start, end] spans in ms.
+ */
+function activeSpans(events) {
+	const bySession = new Map();
+	for (const event of events) {
+		let times = bySession.get(event[1]);
+		if (!times) { times = []; bySession.set(event[1], times); }
+		times.push(event[0]);
+	}
+	const spans = [];
+	for (const times of bySession.values()) {
+		times.sort((a, b) => a - b);
+		for (let i = 1; i < times.length; i++) {
+			const gap = times[i] - times[i - 1];
+			if (gap > 0 && gap <= FOCUS_GAP_MS) spans.push([times[i - 1], times[i]]);
+		}
+	}
+	spans.sort((a, b) => a[0] - b[0]);
+	const merged = [];
+	for (const [start, end] of spans) {
+		const last = merged[merged.length - 1];
+		if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+		else merged.push([start, end]);
+	}
+	return merged;
+}
+
+/** Adds each span to the local days it covers, splitting at midnight. */
+function addActiveTime(spans, days) {
+	for (const span of spans) {
+		let start = span[0];
+		while (start < span[1]) {
+			const date = new Date(start);
+			const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+			const stop = Math.min(span[1], midnight);
+			const day = days.get(keyOf(date));
+			if (day) day.activeMs += stop - start;
+			start = stop;
+		}
+	}
+}
 
 /** Facts about the learner, recomputed from the event rows on every refresh. */
 function computeFacts(events, days, streak, graph) {
@@ -44,16 +92,14 @@ function computeFacts(events, days, streak, graph) {
 	const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayIndex(now)).getTime();
 	const lastWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayIndex(now) - 7).getTime();
 
-	// Focused time: gaps between consecutive actions, ignoring long breaks.
+	// Active time: the same estimate the heatmap shows per day.
 	let focus = 0, focusWeek = 0;
-	for (let i = 1; i < sorted.length; i++) {
-		const gap = sorted[i][0] - sorted[i - 1][0];
-		if (gap > FOCUS_GAP_MS) continue;
-		focus += gap;
-		if (sorted[i][0] >= weekStart) focusWeek += gap;
+	for (const [start, end] of activeSpans(sorted)) {
+		focus += end - start;
+		if (end > weekStart) focusWeek += end - Math.max(start, weekStart);
 	}
-	if (focus >= 60000) facts.push({ label: "Focused time", value: "≈ " + duration(focus),
-		detail: focusWeek >= 60000 && focusWeek < focus ? duration(focusWeek) + " of it this week" : "Time between actions, not counting breaks over 15 minutes" });
+	if (focus >= 60000) facts.push({ label: "Active time", value: "≈ " + duration(focus),
+		detail: focusWeek >= 60000 && focusWeek < focus ? duration(focusWeek) + " of it this week" : "Time between actions in a session, not counting breaks over 15 minutes" });
 
 	// This week against last week.
 	let thisWeek = 0, lastWeek = 0;
@@ -210,10 +256,13 @@ function mountHeatmap(ctx, container, signal) {
 			const date = new Date(at);
 			const key = keyOf(date);
 			let day = days.get(key);
-			if (!day) { day = { total: 0, types: [0, 0, 0], sessions: new Map(), hours: new Array(24).fill(0) }; days.set(key, day); }
+			if (!day) { day = { total: 0, types: [0, 0, 0], sessions: new Map(), hours: new Array(24).fill(0), activeMs: 0, first: at, last: at }; days.set(key, day); }
 			day.total++; day.types[type]++; day.hours[date.getHours()]++;
 			day.sessions.set(sessionIndex, (day.sessions.get(sessionIndex) || 0) + 1);
+			if (at < day.first) day.first = at;
+			if (at > day.last) day.last = at;
 		}
+		addActiveTime(activeSpans(filtered), days);
 		return days;
 	}
 
@@ -311,7 +360,7 @@ function mountHeatmap(ctx, container, signal) {
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
 			cell.setAttribute("role", "gridcell");
-			cell.setAttribute("aria-label", longDate(cursor) + ": " + plural(total, ["action", "actions"]));
+			cell.setAttribute("aria-label", longDate(cursor) + ": " + plural(total, ["action", "actions"]) + (day ? ", " + activeText(day.activeMs) : ""));
 			if (key === todayKey) cell.classList.add("hm-today");
 			if (key > todayKey) cell.classList.add("hm-future");
 			if (key === selected) cell.classList.add("hm-selected");
@@ -326,12 +375,16 @@ function mountHeatmap(ctx, container, signal) {
 		const describeDay = (key) => {
 			const day = days.get(key);
 			const date = longDate(dateOfKey(key));
-			return day ? plural(day.total, ["action", "actions"]) + " on " + date : "Nothing on " + date;
+			if (!day) return [date, key > todayKey ? "Hasn't happened yet" : "No activity"];
+			return [date, plural(day.total, ["action", "actions"]) + " · " + activeText(day.activeMs)];
 		};
 		grid.addEventListener("mouseover", (event) => {
 			const cell = event.target.closest && event.target.closest(".hm-cell");
 			if (!cell || !cell.dataset.key) { tooltip.hidden = true; return; }
-			tooltip.textContent = describeDay(cell.dataset.key);
+			const [dateLine, activityLine] = describeDay(cell.dataset.key);
+			tooltip.replaceChildren();
+			el("div", "hm-tooltip-date", dateLine, tooltip);
+			el("div", undefined, activityLine, tooltip);
 			tooltip.hidden = false;
 			const rootBox = root.getBoundingClientRect(), box = cell.getBoundingClientRect();
 			const left = Math.min(Math.max(box.left + box.width / 2 - rootBox.left, 90), rootBox.width - 90);
@@ -357,6 +410,8 @@ function mountHeatmap(ctx, container, signal) {
 			} else {
 				const parts = day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean);
 				el("p", "hm-muted", parts.join(" · "), detail);
+				el("p", "hm-muted", activeText(day.activeMs).replace(/^./, (c) => c.toUpperCase())
+					+ (day.last > day.first ? " · first action " + clock(day.first) + ", last " + clock(day.last) : " · at " + clock(day.first)), detail);
 				const list = el("div", "hm-sessions", undefined, detail);
 				for (const [sessionIndex, count] of [...day.sessions.entries()].sort((a, b) => b[1] - a[1])) {
 					const session = data.sessions[sessionIndex];
@@ -400,7 +455,7 @@ function mountHeatmap(ctx, container, signal) {
 		bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => (hour % 6 === 0 ? pad(hour) : "")), hourTotals,
 			(hour, n) => pad(hour) + ":00–" + pad(hour) + ":59: " + plural(n, ["action", "actions"]));
 
-		el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Darker squares mean more of them that day.", body);
+		el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Darker squares mean more of them that day. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks.", body);
 	}
 
 	function savePrefs() {
