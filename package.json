@@ -1,0 +1,12 @@
+{
+  "name": "learnharness-activity-heatmap",
+  "private": true,
+  "description": "Development tests only. The plugin itself is the plain files in dist/ and needs no build or install.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

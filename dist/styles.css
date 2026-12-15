@@ -102,3 +102,10 @@
 .lh-heatmap .hm-progress { height: 4px; margin-top: auto; border-radius: 999px; background: var(--hm-empty); overflow: hidden; }
 .lh-heatmap .hm-fact .hm-tile-hint { margin-bottom: 0.5rem; }
 .lh-heatmap .hm-progress-fill { height: 100%; border-radius: 999px; background: var(--hm-accent); }
+
+.lh-heatmap .hm-grid .hm-cell:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; box-shadow: 0 0 0 4px var(--background); }
+.lh-heatmap .hm-legend-item { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.375rem; font-variant-numeric: tabular-nums; }
+.lh-heatmap .hm-legend > span:first-child { margin-right: 0.125rem; }
+.lh-heatmap .hm-link { padding: 0; border: 0; background: transparent; color: var(--hm-accent); text-decoration: underline; }
+.lh-heatmap .hm-note { margin: 0 0 1rem; color: var(--hm-muted); font-size: 0.75rem; }
+.lh-heatmap .hm-legend .hm-legend-item span { margin: 0; }

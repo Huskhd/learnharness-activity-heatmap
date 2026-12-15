@@ -2,13 +2,13 @@
 
 A community plugin for [LearnHarness](https://github.com/amosblomqvist/learnharness) that shows which days you studied, how much, and how consistent you have been.
 
-- **Year grid:** one square per day, darker for more activity. Hover a day to see its actions and roughly how long you were active; click it to see its sessions and jump to them.
+- **Year grid:** one square per day, darker for more activity. The legend shows how many actions each shade stands for, and the shades use the same counts in every year. Hover a day (or move to it with the arrow keys) to see its actions and roughly how long you were active; click it or press Enter to see its sessions and jump to them.
 - **Streaks and totals:** current streak, longest streak, active days, actions and your best day.
-- **About you:** facts that update as you study, such as active time, words written in your own explanations, questions answered with the next milestone, and when you tend to study.
+- **About you:** facts that update as you study, such as active time, words written, questions answered with the next milestone, and when you tend to study.
 - **Rhythm charts:** activity by weekday and by hour of day.
 - **Options:** filter by Teaching or Practice sessions, and choose one of five colours.
 
-An "action" is a message you sent, a question you answered, or a practice submission.
+An "action" is a message you sent, a question you answered, or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages do not.
 
 "Active time" is an estimate, not a timer: within a session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Sessions open at the same time are not counted twice, so a day with a single action shows "under a minute".
 
@@ -70,6 +70,17 @@ Your sessions and knowledge graph are not affected.
 - **Enabled, but nothing in the sidebar.** Restart LearnHarness; plugin code only loads at launch.
 - **The page says "No activity yet".** Answer a question or send a message in any session, then open the page again.
 
+## Development
+
+The plugin needs no build. The `dist` folder is what ships. Tests are for development only and need Node.js 20 or newer:
+
+```sh
+npm install
+npm test
+```
+
+They cover how saved messages are counted, the calendar maths (midnight, daylight saving, leap days), streaks, shading, and the page itself in a simulated browser (hover, keyboard, filters, loading and saving).
+
 ## Privacy and security
 
 LearnHarness plugins are trusted local code: they run inside the app with the same access to your computer as the app itself. Only install plugins you trust. This one is four short, unminified files, so you can read them before installing.
@@ -85,8 +96,8 @@ What this plugin does:
 ## How the numbers are worked out
 
 - **Streak:** consecutive calendar days with at least one action, in your local time zone. A streak stays alive until a full day passes with no activity.
-- **Focused time:** the time between consecutive actions, ignoring gaps longer than 15 minutes. It is an estimate.
-- **Square colour:** each day is shaded relative to your busiest day.
+- **Active time:** within one session, the time between two actions counts when the gap is 15 minutes or less. Sessions open at the same time are not counted twice. It is an estimate.
+- **Square colour:** fixed counts of actions per day (0, 1–5, 6–15, 16–30, 31 or more), so a shade means the same in every year and filter.
 
 ## License
 
