@@ -96,8 +96,8 @@ What this plugin does:
 ## How the numbers are worked out
 
 - **Streak:** consecutive calendar days with at least one action, in your local time zone. A streak stays alive until a full day passes with no activity.
-- **Focused time:** the time between consecutive actions, ignoring gaps longer than 15 minutes. It is an estimate.
-- **Square colour:** each day is shaded relative to your busiest day.
+- **Active time:** within one session, the time between two actions counts when the gap is 15 minutes or less. Sessions open at the same time are not counted twice. It is an estimate.
+- **Square colour:** fixed counts of actions per day (0, 1–5, 6–15, 16–30, 31 or more), so a shade means the same in every year and filter.
 
 ## License
 
