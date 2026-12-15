@@ -19,8 +19,18 @@ const FILTERS = [
 const SHADES = [
 	{ key: "actions", label: "Actions" },
 	{ key: "time", label: "Time" },
+	{ key: "goal", label: "Goal" },
 ];
-const GOALS = [0, 15, 30, 45, 60, 90, 120];
+/** Daily goal: any whole number of minutes from 0 (off) to GOAL_MAX. */
+const GOAL_MAX = 720;
+const isGoal = (value) => Number.isInteger(value) && value >= 0 && value <= GOAL_MAX;
+/** How a day that met the goal is marked on the grid. */
+const GOAL_MARKS = [
+	{ key: "outline", label: "Outline", hint: "A light ring inside the square." },
+	{ key: "fill", label: "Full colour", hint: "The square gets the darkest shade." },
+	{ key: "dot", label: "Small dot", hint: "A small dot in the middle of the square." },
+	{ key: "none", label: "No mark", hint: "Days look the same whether or not you met it." },
+];
 const SCALES = [
 	{ key: "light", label: "Gentle", hint: "Squares fill up with less activity" },
 	{ key: "standard", label: "Standard", hint: "" },
@@ -32,46 +42,46 @@ const SIZES = [{ key: "small", label: "Small" }, { key: "medium", label: "Medium
 
 /** Parts of the view the learner can show or hide, grouped as on the settings page. */
 const ITEMS = [
-	{ id: "section.controls", group: "Sections", label: "Quick controls in the toolbar", hint: "Shade by, daily goal and colour buttons above the heatmap", on: true },
-	{ id: "section.tiles", group: "Sections", label: "Stat tiles", on: true },
-	{ id: "section.legend", group: "Sections", label: "Legend under the heatmap", on: true },
-	{ id: "section.about", group: "Sections", label: "About you", on: true },
-	{ id: "section.weekday", group: "Sections", label: "By weekday chart", on: true },
-	{ id: "section.hour", group: "Sections", label: "By hour of day chart", on: true },
-	{ id: "section.footnote", group: "Sections", label: "Explanation at the bottom", on: true },
-	{ id: "tile.current", group: "Stat tiles", label: "Current streak", on: true },
-	{ id: "tile.longest", group: "Stat tiles", label: "Longest streak", on: true },
-	{ id: "tile.activeDays", group: "Stat tiles", label: "Active days in the year", on: true },
-	{ id: "tile.actions", group: "Stat tiles", label: "Actions in the year", on: true },
-	{ id: "tile.activeTime", group: "Stat tiles", label: "Active time in the year", on: false },
-	{ id: "tile.goal", group: "Stat tiles", label: "Today's goal", hint: "Only shows when a daily goal is set", on: true },
-	{ id: "tile.best", group: "Stat tiles", label: "Best day in the year", on: true },
-	{ id: "hover.actions", group: "Hover card", label: "Number of actions", on: true },
-	{ id: "hover.time", group: "Hover card", label: "Active time", on: true },
-	{ id: "hover.breakdown", group: "Hover card", label: "Messages, answers and practice", hint: "For example 4 messages · 2 answers", on: false },
-	{ id: "hover.span", group: "Hover card", label: "First and last action", hint: "For example From 09:00 to 10:30", on: false },
-	{ id: "hover.sessions", group: "Hover card", label: "Number of sessions", on: false },
-	{ id: "hover.goal", group: "Hover card", label: "Daily goal progress", hint: "Only shows when a daily goal is set", on: true },
-	{ id: "fact.activeTime", group: "About you", label: "Active time", on: true },
-	{ id: "fact.week", group: "About you", label: "This week", on: true },
-	{ id: "fact.answers", group: "About you", label: "Questions answered", on: true },
-	{ id: "fact.words", group: "About you", label: "Words written", on: true },
-	{ id: "fact.longest", group: "About you", label: "Longest answer", on: true },
-	{ id: "fact.graph", group: "About you", label: "Knowledge graph", on: true },
-	{ id: "fact.rhythm", group: "About you", label: "Your rhythm", on: true },
-	{ id: "fact.recent", group: "About you", label: "Last 30 days", on: true },
-	{ id: "fact.record", group: "About you", label: "Streak record", on: true },
-	{ id: "fact.checks", group: "About you", label: "Multiple-choice checks", on: true },
-	{ id: "fact.gaps", group: "About you", label: "Honest gaps", on: true },
+	{ id: "section.controls", group: "Sections", label: "Toolbar buttons", hint: "Shade by and colour buttons above the heatmap.", on: true },
+	{ id: "section.tiles", group: "Sections", label: "Stat tiles", hint: "The row of numbers at the top.", on: true },
+	{ id: "section.legend", group: "Sections", label: "Legend", hint: "What each shade means, under the heatmap.", on: true },
+	{ id: "section.about", group: "Sections", label: "About you", hint: "Facts about how you study.", on: true },
+	{ id: "section.weekday", group: "Sections", label: "By weekday chart", hint: "Which days of the week you study most.", on: true },
+	{ id: "section.hour", group: "Sections", label: "By hour chart", hint: "Which hours of the day you study most.", on: true },
+	{ id: "section.footnote", group: "Sections", label: "Explanation", hint: "The short note at the bottom of the page.", on: true },
+	{ id: "tile.current", group: "Stat tiles", label: "Current streak", hint: "Days in a row you've studied, up to today.", on: true },
+	{ id: "tile.longest", group: "Stat tiles", label: "Longest streak", hint: "Your best run of days in a row.", on: true },
+	{ id: "tile.activeDays", group: "Stat tiles", label: "Active days", hint: "Days you studied in the year shown.", on: true },
+	{ id: "tile.actions", group: "Stat tiles", label: "Actions", hint: "Everything you did in the year shown.", on: true },
+	{ id: "tile.activeTime", group: "Stat tiles", label: "Active time", hint: "Time spent studying in the year shown.", on: false },
+	{ id: "tile.goal", group: "Stat tiles", label: "Today's goal", hint: "Today's progress. Shows when a goal is set.", on: true },
+	{ id: "tile.best", group: "Stat tiles", label: "Best day", hint: "Your busiest day in the year shown.", on: true },
+	{ id: "hover.actions", group: "Hover card", label: "Actions", hint: "How many things you did that day.", on: true },
+	{ id: "hover.time", group: "Hover card", label: "Active time", hint: "How long you studied that day.", on: true },
+	{ id: "hover.breakdown", group: "Hover card", label: "Breakdown", hint: "For example 4 messages · 2 answers.", on: false },
+	{ id: "hover.span", group: "Hover card", label: "First and last action", hint: "For example From 09:00 to 10:30.", on: false },
+	{ id: "hover.sessions", group: "Hover card", label: "Sessions", hint: "How many sessions you used that day.", on: false },
+	{ id: "hover.goal", group: "Hover card", label: "Goal progress", hint: "Minutes towards your goal. Shows when a goal is set.", on: true },
+	{ id: "fact.activeTime", group: "About you", label: "Active time", hint: "Total time studied.", on: true },
+	{ id: "fact.week", group: "About you", label: "This week", hint: "This week compared with last week.", on: true },
+	{ id: "fact.answers", group: "About you", label: "Questions answered", hint: "With your next milestone.", on: true },
+	{ id: "fact.words", group: "About you", label: "Words written", hint: "Roughly how much you've written.", on: true },
+	{ id: "fact.longest", group: "About you", label: "Longest answer", hint: "Your longest written answer.", on: true },
+	{ id: "fact.graph", group: "About you", label: "Knowledge graph", hint: "How many ideas you've built up.", on: true },
+	{ id: "fact.rhythm", group: "About you", label: "Your rhythm", hint: "When you tend to study.", on: true },
+	{ id: "fact.recent", group: "About you", label: "Last 30 days", hint: "How many of the last 30 days you studied.", on: true },
+	{ id: "fact.record", group: "About you", label: "Streak record", hint: "How close you are to your best streak.", on: true },
+	{ id: "fact.checks", group: "About you", label: "Multiple-choice checks", hint: "How many you got right.", on: true },
+	{ id: "fact.gaps", group: "About you", label: "Honest gaps", hint: "How often you said \u201cI don't know\u201d.", on: true },
 ];
 const DEFAULT_SHOW = Object.fromEntries(ITEMS.map((item) => [item.id, item.on]));
 const HEX = /^#[0-9a-f]{6}$/i;
-const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0,
+const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0, goalMark: "outline",
 	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", show: {} };
 const keysOf = (list) => list.map((x) => x.key);
 /** Option lists, in the same shape the backend exports, so a test can check they match. */
 const PREF_OPTIONS = {
-	COLORS: [...keysOf(COLORS), "custom"], FILTERS: keysOf(FILTERS), SHADES: keysOf(SHADES), GOALS,
+	COLORS: [...keysOf(COLORS), "custom"], FILTERS: keysOf(FILTERS), SHADES: keysOf(SHADES), GOAL_MAX, GOAL_MARKS: keysOf(GOAL_MARKS),
 	SCALES: keysOf(SCALES), WEEK_STARTS: keysOf(WEEK_STARTS), SHAPES: keysOf(SHAPES), SIZES: keysOf(SIZES), SHOW_IDS: ITEMS.map((item) => item.id),
 };
 
@@ -81,7 +91,8 @@ function mergePrefs(base, input) {
 	if (!input || typeof input !== "object") return next;
 	const pick = (field, list) => { if (list.includes(input[field])) next[field] = input[field]; };
 	pick("color", PREF_OPTIONS.COLORS); pick("filter", PREF_OPTIONS.FILTERS); pick("shade", PREF_OPTIONS.SHADES);
-	pick("goal", GOALS); pick("scale", PREF_OPTIONS.SCALES); pick("weekStart", PREF_OPTIONS.WEEK_STARTS);
+	if (isGoal(input.goal)) next.goal = input.goal;
+	pick("goalMark", PREF_OPTIONS.GOAL_MARKS); pick("scale", PREF_OPTIONS.SCALES); pick("weekStart", PREF_OPTIONS.WEEK_STARTS);
 	pick("cellShape", PREF_OPTIONS.SHAPES); pick("cellSize", PREF_OPTIONS.SIZES);
 	if (typeof input.customColor === "string" && HEX.test(input.customColor)) next.customColor = input.customColor.toLowerCase();
 	if (input.show && typeof input.show === "object" && !Array.isArray(input.show)) {
@@ -124,11 +135,22 @@ const TIME_SCALES = { light: [0, 10, 20, 40], standard: [0, 15, 45, 90], heavy: 
 const TIME_LEVELS = TIME_SCALES.standard;
 /** Legend text for time shades: "under 15 min", "15–44 min", "45–89 min", "90+ min". */
 const timeRanges = (thresholds) => ["under " + thresholds[1] + " min", ...levelRanges(thresholds.slice(1), " min")];
-/** Shade of one day: by action count, or by estimated active minutes, on the chosen scale. */
-const dayLevel = (day, shade, scale = "standard") => (!day ? 0 : shade === "time"
-	? levelOf(day.activeMs / 60000, TIME_SCALES[scale] || TIME_LEVELS)
-	: levelOf(day.total, ACTION_SCALES[scale] || ACTION_LEVELS));
+/** Shading by goal: under a third of the goal, a third to two thirds, more than two thirds, goal met. */
+const GOAL_STEPS = [1 / 3, 2 / 3, 1];
+const goalLevel = (day, goal) => (!day || !day.total ? 0 : 1 + levelOf(day.activeMs / (goal * 60000), GOAL_STEPS));
+/** Shade of one day: by action count, by estimated active minutes, or by progress
+ * towards the daily goal (time when no goal is set). */
+const dayLevel = (day, shade, scale = "standard", goal = 0) => (!day ? 0 : shade === "goal" && goal
+	? goalLevel(day, goal)
+	: shade === "time" || shade === "goal"
+		? levelOf(day.activeMs / 60000, TIME_SCALES[scale] || TIME_LEVELS)
+		: levelOf(day.total, ACTION_SCALES[scale] || ACTION_LEVELS));
 const goalMet = (day, goal) => Boolean(goal && day && day.activeMs >= goal * 60000);
+/** Shading by goal falls back to time while no goal is set. */
+const GOAL_RANGES = ["under ⅓", "⅓ to ⅔", "over ⅔", "goal met"];
+const effectiveShade = (prefs) => (prefs.shade === "goal" && !prefs.goal ? "time" : prefs.shade);
+/** "45 min", "1 h", "1 h 30 min". */
+const goalText = (goal) => (goal < 60 ? goal + " min" : Math.floor(goal / 60) + " h" + (goal % 60 ? " " + (goal % 60) + " min" : ""));
 const minutes = (ms) => Math.floor(ms / 60000);
 /** Legend text for each shade: "1–5", "6–15", "16–30", "31+". */
 const levelRanges = (thresholds, unit = "") => thresholds.map((min, i) =>
@@ -453,6 +475,9 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		root.style.setProperty("--hm-accent", accentOf(prefs));
 		for (const shape of SHAPES) root.classList.toggle("hm-shape-" + shape.key, prefs.cellShape === shape.key);
 		for (const size of SIZES) root.classList.toggle("hm-size-" + size.key, prefs.cellSize === size.key);
+		// Shading by goal already gives met days the darkest shade, so no extra mark.
+		const mark = effectiveShade(prefs) === "goal" ? "none" : prefs.goalMark;
+		for (const option of GOAL_MARKS) root.classList.toggle("hm-mark-" + option.key, mark === option.key);
 	};
 	applyLook();
 
@@ -471,7 +496,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		return [f.key, b];
 	});
 
-	// Quick controls; the same choices are on the settings page.
+	// Quick controls; the same choices, and the daily goal, are on the settings page.
 	const quick = el("div", "hm-quick", undefined, toolbar);
 	const shadeGroup = el("div", "hm-segments", undefined, quick);
 	shadeGroup.setAttribute("role", "group"); shadeGroup.setAttribute("aria-label", "Shade days by");
@@ -481,15 +506,6 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		b.addEventListener("click", () => change({ shade: x.key }));
 		return [x.key, b];
 	});
-
-	const goalLabel = el("label", "hm-goal-pick", undefined, quick);
-	el("span", undefined, "Daily goal", goalLabel);
-	const goalSelect = el("select", "hm-select", undefined, goalLabel);
-	for (const value of GOALS) {
-		const option = el("option", undefined, value ? value + " min" : "Off", goalSelect);
-		option.value = String(value);
-	}
-	goalSelect.addEventListener("change", () => change({ goal: Number(goalSelect.value) || 0 }));
 
 	const swatches = el("div", "hm-swatches", undefined, quick);
 	swatches.setAttribute("role", "group"); swatches.setAttribute("aria-label", "Heatmap colour");
@@ -551,8 +567,12 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		customSwatch.hidden = prefs.color !== "custom";
 		customSwatch.style.background = prefs.customColor;
 		customSwatch.setAttribute("aria-pressed", String(prefs.color === "custom"));
-		for (const [key, b] of shadeButtons) b.setAttribute("aria-pressed", String(key === prefs.shade));
-		goalSelect.value = String(prefs.goal);
+		const shade = effectiveShade(prefs);
+		for (const [key, b] of shadeButtons) {
+			b.setAttribute("aria-pressed", String(key === shade));
+			// Shading by goal needs a goal, which is set on the settings page.
+			if (key === "goal") b.hidden = !prefs.goal;
+		}
 	}
 
 	/** One line of status text, with an optional button. */
@@ -606,7 +626,8 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 	function render() {
 		syncControls();
 		if (!data) return;
-		const { filter, shade, goal, scale, weekStart } = prefs;
+		const { filter, goal, goalMark, scale, weekStart } = prefs;
+		const shade = effectiveShade(prefs);
 		const shown = (id) => isShown(prefs, id);
 		renderedDay = keyOf(new Date());
 		const hadGridFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".hm-grid"));
@@ -630,22 +651,24 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const tiles = el("div", "hm-tiles", undefined, body);
 			if (shown("tile.current")) tile(tiles, "Current streak", plural(streak.current, ["day", "days"]),
 				streak.current === 0 ? "Study today to start one" : streak.doneToday ? "Today is done" : "Study today to keep it").classList.add("hm-tile-accent");
-			if (shown("tile.longest")) tile(tiles, "Longest streak", plural(streak.longest, ["day", "days"]));
-			if (shown("tile.activeDays")) tile(tiles, "Active days in " + year, String(yearDays.length));
-			if (shown("tile.actions")) tile(tiles, "Actions in " + year, number(yearTotal),
-				yearDays.length ? "≈ " + Math.round(yearTotal / yearDays.length) + " per active day" : undefined);
+			if (shown("tile.longest")) tile(tiles, "Longest streak", plural(streak.longest, ["day", "days"]),
+				streak.longest && streak.current === streak.longest ? "You're on it now" : "Your best run");
+			if (shown("tile.activeDays")) tile(tiles, "Active days", String(yearDays.length), "In " + year);
+			if (shown("tile.actions")) tile(tiles, "Actions", number(yearTotal),
+				"In " + year + (yearDays.length ? " · ≈ " + Math.round(yearTotal / yearDays.length) + " a day" : ""));
 			if (shown("tile.activeTime")) {
 				const active = yearDays.reduce((sum, [, day]) => sum + day.activeMs, 0);
-				tile(tiles, "Active time in " + year, active >= 60000 ? "≈ " + duration(active) : "–",
-					yearDays.length && active >= 60000 ? "≈ " + duration(active / yearDays.length) + " per active day" : undefined);
+				tile(tiles, "Active time", active >= 60000 ? "≈ " + duration(active) : "–",
+					"In " + year + (yearDays.length && active >= 60000 ? " · ≈ " + duration(active / yearDays.length) + " a day" : ""));
 			}
 			if (goal && shown("tile.goal")) {
 				const today = days.get(todayKey);
 				const done = today ? minutes(today.activeMs) : 0;
 				const metDays = yearDays.filter(([, day]) => goalMet(day, goal)).length;
-				const box = tile(tiles, "Today's goal", done + " of " + goal + " min",
-					(goalMet(today, goal) ? "Met today · " : "") + "Met on " + plural(metDays, ["day", "days"]) + " in " + year);
+				const box = tile(tiles, "Today's goal", done + " min",
+					"of " + goalText(goal) + " · " + plural(metDays, ["day", "days"]) + " met in " + year);
 				box.classList.add("hm-goal-tile");
+				box.classList.toggle("hm-goal-done", goalMet(today, goal));
 				const track = el("div", "hm-progress", undefined, box);
 				track.setAttribute("role", "progressbar");
 				track.setAttribute("aria-label", "Today's goal");
@@ -653,9 +676,12 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 				track.setAttribute("aria-valuenow", String(Math.min(done, goal)));
 				el("div", "hm-progress-fill", undefined, track).style.width = Math.round(Math.min(1, done / goal) * 100) + "%";
 			}
-			if (shown("tile.best")) tile(tiles, "Best day in " + year, best ? number(best[1].total) : "–",
-				best ? dateOfKey(best[0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : undefined);
-			if (!tiles.children.length) tiles.remove();
+			if (shown("tile.best")) tile(tiles, "Best day", best ? number(best[1].total) : "–",
+				best ? (best[1].total === 1 ? "Action" : "Actions") + " on " + dateOfKey(best[0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "In " + year);
+			// Even rows: up to five tiles sit in one row, six make two rows of three.
+			const count = tiles.children.length;
+			tiles.style.setProperty("--hm-cols", String(count === 6 ? 3 : Math.min(count, 5)));
+			if (!count) tiles.remove();
 		}
 
 		// Heatmap grid. One day is in the tab order; arrow keys move between days.
@@ -690,8 +716,10 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			}
 			const day = days.get(key);
 			const total = day ? day.total : 0;
-			const cell = el("div", "hm-cell hm-l" + dayLevel(day, shade, scale), undefined, grid);
-			if (goalMet(day, goal)) cell.classList.add("hm-goal-met");
+			const met = goalMet(day, goal);
+			const level = met && goalMark === "fill" ? 4 : dayLevel(day, shade, scale, goal);
+			const cell = el("div", "hm-cell hm-l" + level, undefined, grid);
+			if (met) cell.classList.add("hm-goal-met");
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
 			cell.tabIndex = key === tabKey ? 0 : -1;
@@ -709,16 +737,16 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 
 		if (shown("section.legend")) {
 			const legend = el("div", "hm-legend", undefined, card);
-			el("span", undefined, shade === "time" ? "Active time per day" : "Actions per day", legend);
-			const ranges = ["0", ...(shade === "time" ? timeRanges(TIME_SCALES[scale] || TIME_LEVELS) : levelRanges(ACTION_SCALES[scale] || ACTION_LEVELS))];
+			el("span", undefined, shade === "goal" ? "Progress to your goal" : shade === "time" ? "Active time per day" : "Actions per day", legend);
+			const ranges = ["0", ...(shade === "goal" ? GOAL_RANGES : shade === "time" ? timeRanges(TIME_SCALES[scale] || TIME_LEVELS) : levelRanges(ACTION_SCALES[scale] || ACTION_LEVELS))];
 			for (let level = 0; level <= 4; level++) {
 				const item = el("span", "hm-legend-item", undefined, legend);
 				el("span", "hm-cell hm-l" + level, undefined, item).setAttribute("aria-hidden", "true");
 				el("span", undefined, ranges[level], item);
 			}
-			if (goal) {
+			if (goal && goalMark !== "none" && shade !== "goal") {
 				const item = el("span", "hm-legend-item hm-legend-goal", undefined, legend);
-				el("span", "hm-cell hm-l0 hm-goal-met", undefined, item).setAttribute("aria-hidden", "true");
+				el("span", "hm-cell hm-goal-met " + (goalMark === "fill" ? "hm-l4" : "hm-l2"), undefined, item).setAttribute("aria-hidden", "true");
 				el("span", undefined, "goal met", item);
 			}
 		}
@@ -772,7 +800,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 				el("p", "hm-muted", parts.join(" · "), detail);
 				el("p", "hm-muted", activeText(day.activeMs).replace(/^./, (c) => c.toUpperCase())
 					+ (day.last > day.first ? " · first action " + clock(day.first) + ", last " + clock(day.last) : " · at " + clock(day.first))
-					+ (goal ? (goalMet(day, goal) ? " · daily goal met" : " · " + minutes(day.activeMs) + " of " + goal + " min goal") : ""), detail);
+					+ (goal ? (goalMet(day, goal) ? " · daily goal met" : " · " + minutes(day.activeMs) + " of " + goalText(goal) + " goal") : ""), detail);
 				const list = el("div", "hm-sessions", undefined, detail);
 				for (const [sessionIndex, count] of [...day.sessions.entries()].sort((a, b) => b[1] - a[1])) {
 					const session = data.sessions[sessionIndex];
@@ -915,40 +943,50 @@ function describeDayLines(day, key, todayKey, prefs) {
 	if (shown("hover.breakdown")) lines.push(day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean).join(" · "));
 	if (shown("hover.span")) lines.push(day.last > day.first ? "From " + clock(day.first) + " to " + clock(day.last) : "At " + clock(day.first));
 	if (shown("hover.sessions")) lines.push("In " + plural(day.sessions.size, ["session", "sessions"]));
-	if (prefs.goal && shown("hover.goal")) lines.push(goalMet(day, prefs.goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + prefs.goal + " min goal");
+	if (prefs.goal && shown("hover.goal")) lines.push(goalMet(day, prefs.goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + goalText(prefs.goal) + " goal");
 	return lines;
 }
 
-/** Settings rows, grouped as they appear on the settings page. */
+/** Settings rows, grouped as they appear on the settings page. The colour
+ * picker is drawn separately (colourRow) because the app has no colour row. */
 function settingsGroups(prefs, store) {
 	const save = async (patch) => { if (!(await store.set(patch))) throw new Error("Couldn't save this setting. Try again."); };
 	const options = (list) => list.map((x) => ({ value: x.key, label: x.label }));
-	const look = [
-		{ key: "color", type: "dropdown", label: "Colour", value: prefs.color,
-			options: [...options(COLORS), { value: "custom", label: "Custom" }], onChange: (value) => save({ color: value }) },
-		{ key: "customColor", type: "text", label: "Custom colour", value: prefs.customColor,
-			description: "A six-digit hex colour like #10b981. Used when Colour is Custom.",
-			validate: (value) => (HEX.test(String(value).trim()) ? undefined : "Use a six-digit hex colour like #10b981."),
-			onChange: (value) => save({ customColor: String(value).trim(), color: "custom" }) },
-		{ key: "shade", type: "dropdown", label: "Shade squares by", value: prefs.shade,
-			description: "Count actions, or estimated active minutes.", options: [{ value: "actions", label: "Actions" }, { value: "time", label: "Active time" }],
-			onChange: (value) => save({ shade: value }) },
-		{ key: "scale", type: "dropdown", label: "Shading scale", value: prefs.scale,
-			description: "Gentle fills squares with less activity; Demanding needs more.", options: options(SCALES),
-			onChange: (value) => save({ scale: value }) },
-		{ key: "goal", type: "dropdown", label: "Daily goal", value: String(prefs.goal),
-			description: "Days that reach this much active time get a dot.",
-			options: GOALS.map((g) => ({ value: String(g), label: g ? g + " minutes" : "Off" })), onChange: (value) => save({ goal: Number(value) }) },
-		{ key: "filter", type: "dropdown", label: "Sessions shown", value: prefs.filter, options: options(FILTERS).map((o) => (o.value === "all" ? { ...o, label: "All sessions" } : o)),
-			onChange: (value) => save({ filter: value }) },
-		{ key: "weekStart", type: "dropdown", label: "Weeks start on", value: prefs.weekStart, options: options(WEEK_STARTS),
-			onChange: (value) => save({ weekStart: value }) },
-		{ key: "cellShape", type: "dropdown", label: "Square shape", value: prefs.cellShape, options: options(SHAPES),
-			onChange: (value) => save({ cellShape: value }) },
-		{ key: "cellSize", type: "dropdown", label: "Square size", value: prefs.cellSize, options: options(SIZES),
-			onChange: (value) => save({ cellSize: value }) },
+	const noGoal = !prefs.goal;
+	const groups = [
+		{ title: "Look", colour: true, rows: [
+			{ key: "cellShape", type: "dropdown", label: "Square shape", value: prefs.cellShape, options: options(SHAPES),
+				description: "Rounded, sharp or round squares.", onChange: (value) => save({ cellShape: value }) },
+			{ key: "cellSize", type: "dropdown", label: "Square size", value: prefs.cellSize, options: options(SIZES),
+				description: "Bigger squares are easier to see. The year may need scrolling.", onChange: (value) => save({ cellSize: value }) },
+			{ key: "weekStart", type: "dropdown", label: "Weeks start on", value: prefs.weekStart, options: options(WEEK_STARTS),
+				description: "The top row of the heatmap.", onChange: (value) => save({ weekStart: value }) },
+		] },
+		{ title: "Shading", rows: [
+			{ key: "shade", type: "dropdown", label: "Shade squares by", value: prefs.shade,
+				description: prefs.shade === "goal" && noGoal ? "Set a daily goal below to use this. Until then squares use active time."
+					: "What makes a square darker.",
+				options: [{ value: "actions", label: "Actions" }, { value: "time", label: "Active time" }, { value: "goal", label: "Progress to daily goal" }],
+				onChange: (value) => save({ shade: value }) },
+			{ key: "scale", type: "dropdown", label: "How quickly squares fill", value: prefs.scale, options: options(SCALES),
+				description: "Gentle needs less study for a dark square, Demanding needs more.", disabled: prefs.shade === "goal" && !noGoal,
+				onChange: (value) => save({ scale: value }) },
+			{ key: "filter", type: "dropdown", label: "Sessions counted", value: prefs.filter,
+				options: options(FILTERS).map((o) => (o.value === "all" ? { ...o, label: "All sessions" } : o)),
+				description: "Count everything, or only teaching or practice.", onChange: (value) => save({ filter: value }) },
+		] },
+		{ title: "Daily goal", rows: [
+			{ key: "goal", type: "number", label: "Minutes a day", value: prefs.goal, min: 0, max: GOAL_MAX, step: 1,
+				description: "How long you want to study each day. 0 turns the goal off.",
+				validate: (value) => (isGoal(value) ? undefined : "Use a whole number of minutes from 0 to " + GOAL_MAX + "."),
+				onChange: (value) => save({ goal: value }) },
+			{ key: "goalMark", type: "dropdown", label: "Days that met it", value: prefs.goalMark, options: options(GOAL_MARKS),
+				description: noGoal ? "Set a goal above to use this."
+					: prefs.shade === "goal" ? "Not needed while squares are shaded by goal progress."
+						: (GOAL_MARKS.find((m) => m.key === prefs.goalMark) || GOAL_MARKS[0]).hint,
+				disabled: noGoal || prefs.shade === "goal", onChange: (value) => save({ goalMark: value }) },
+		] },
 	];
-	const groups = [{ title: "Look", rows: look }];
 	for (const item of ITEMS) {
 		let group = groups.find((g) => g.title === item.group);
 		if (!group) { group = { title: item.group, rows: [] }; groups.push(group); }
@@ -958,18 +996,65 @@ function settingsGroups(prefs, store) {
 	return groups;
 }
 
+// The app's own settings row classes, so the colour row lines up with its rows.
+const ROW_CLASS = "flex items-center justify-between gap-4 py-1";
+const ROW_LABEL_CLASS = "hm-colour-label block font-prose text-(length:--lh-prose-size)";
+const ROW_HINT_CLASS = "hm-colour-hint block text-xs text-muted-foreground/70";
+
+/** Colour choice: the preset circles plus a colour picker for any colour. */
+function colourRow(container, store) {
+	const row = el("div", ROW_CLASS + " hm-colour-row", undefined, container);
+	row.dataset.pluginSetting = "color";
+	const text = el("span", "hm-colour-text min-w-0", undefined, row);
+	el("span", ROW_LABEL_CLASS, "Colour", text);
+	el("span", ROW_HINT_CLASS, "Pick one, or choose any colour with the last circle.", text);
+	const error = el("span", "hm-colour-error block text-xs text-destructive", undefined, text); error.hidden = true; error.setAttribute("role", "alert");
+	const picks = el("div", "hm-swatches hm-colour-picks", undefined, row);
+	picks.setAttribute("role", "group"); picks.setAttribute("aria-label", "Heatmap colour");
+	const save = async (patch) => {
+		error.hidden = true;
+		if (!(await store.set(patch))) { error.textContent = "Couldn't save this colour. Try again."; error.hidden = false; }
+	};
+	const buttons = COLORS.map((c) => {
+		const b = el("button", "hm-swatch", undefined, picks); b.type = "button";
+		b.style.background = c.value; b.title = c.label; b.setAttribute("aria-label", c.label);
+		b.addEventListener("click", () => save({ color: c.key }));
+		return [c.key, b];
+	});
+	const custom = el("label", "hm-swatch hm-swatch-custom", undefined, picks);
+	custom.title = "Choose any colour";
+	const input = el("input", "hm-colour-input", undefined, custom);
+	input.type = "color"; input.setAttribute("aria-label", "Choose any colour");
+	input.addEventListener("input", () => { custom.style.setProperty("--hm-pick", input.value); });
+	input.addEventListener("change", () => { if (HEX.test(input.value)) save({ customColor: input.value.toLowerCase(), color: "custom" }); });
+	const sync = (prefs) => {
+		for (const [key, b] of buttons) b.setAttribute("aria-pressed", String(key === prefs.color));
+		const chosen = prefs.color === "custom";
+		custom.classList.toggle("hm-swatch-chosen", chosen);
+		custom.style.setProperty("--hm-pick", prefs.customColor);
+		if (input.value !== prefs.customColor) input.value = prefs.customColor;
+	};
+	sync(store.get());
+	return { sync, dispose() { row.remove(); } };
+}
+
 /**
  * The settings page: one titled group of rows per part of the view. Uses the
  * app's own settings rows when it has them, plain controls otherwise.
  */
 function mountSettingsPage(ctx, store, container, signal) {
 	const root = el("div", "hm-settings", undefined, container);
-	el("p", "hm-settings-intro", "Choose what the Activity heatmap shows. Changes apply right away and are kept when the plugin updates.", root);
-	const native = ctx.ui && typeof ctx.ui.mountSettingsRows === "function";
+	el("p", "hm-settings-intro text-xs text-muted-foreground", "Choose what the Activity heatmap shows and how it looks. Changes apply straight away and stay when the plugin updates.", root);
+	// Reading ctx.ui throws when the app has no UI host, so check carefully.
+	let native = false;
+	try { native = !!ctx.ui && typeof ctx.ui.mountSettingsRows === "function"; } catch { native = false; }
+	let colour = null;
 	const handles = settingsGroups(store.get(), store).map((group) => {
 		const section = el("section", "hm-settings-group", undefined, root);
 		el("h3", "hm-settings-title", group.title, section);
-		const slot = el("div", undefined, undefined, section);
+		const rows = el("div", "hm-settings-rows", undefined, section);
+		if (group.colour) colour = colourRow(rows, store);
+		const slot = el("div", undefined, undefined, rows);
 		if (native) {
 			try { return ctx.ui.mountSettingsRows(slot, { rows: group.rows }, { signal }); } catch { /* fall back below */ }
 		}
@@ -977,12 +1062,19 @@ function mountSettingsPage(ctx, store, container, signal) {
 	});
 	const footer = el("div", "hm-settings-footer", undefined, root);
 	const reset = el("button", "hm-btn", "Reset to defaults", footer); reset.type = "button";
+	el("span", "hm-settings-hint text-xs text-muted-foreground", "Puts every option above back to how it started.", footer);
 	reset.addEventListener("click", () => { store.reset(); });
 	const off = store.subscribe((prefs) => {
 		if (signal.aborted) return;
+		if (colour) colour.sync(prefs);
 		settingsGroups(prefs, store).forEach((group, i) => handles[i] && handles[i].update({ rows: group.rows }));
 	});
-	const teardown = () => { off(); for (const handle of handles) { try { handle.dispose(); } catch { /* already gone */ } } root.remove(); };
+	const teardown = () => {
+		off();
+		for (const handle of handles) { try { handle.dispose(); } catch { /* already gone */ } }
+		if (colour) colour.dispose();
+		root.remove();
+	};
 	if (signal.aborted) teardown(); else signal.addEventListener("abort", teardown, { once: true });
 	return teardown;
 }
@@ -1016,6 +1108,12 @@ function mountPlainRows(container, rows) {
 				for (const option of row.options) el("option", undefined, option.label, control).value = option.value;
 				control.value = row.value;
 				control.addEventListener("change", () => commit(control.value));
+			} else if (row.type === "number") {
+				control = el("input", "hm-row-input hm-row-number", undefined, line); control.type = "number"; control.value = String(row.value);
+				if (row.min !== undefined) control.min = String(row.min);
+				if (row.max !== undefined) control.max = String(row.max);
+				if (row.step !== undefined) control.step = String(row.step);
+				control.addEventListener("change", () => commit(control.value.trim() ? Number(control.value) : NaN));
 			} else {
 				control = el("input", "hm-row-input", undefined, line); control.type = "text"; control.value = String(row.value);
 				control.addEventListener("change", () => commit(control.value));
@@ -1034,12 +1132,14 @@ export function activate(ctx) {
 	store.load();
 	// The app's settings page (LearnHarness 0.9 and later). Older apps get the
 	// same controls in a panel inside the view.
+	// LearnHarness takes the mount function itself. Its docs also show a
+	// { mount } object, which the app rejects, so that form is only a fallback.
 	let hasSettingsPage = false;
 	if (typeof ctx.registerSettings === "function") {
-		try {
-			ctx.registerSettings({ mount: (container, signal) => mountSettingsPage(ctx, store, container, signal) });
-			hasSettingsPage = true;
-		} catch { hasSettingsPage = false; }
+		const mount = (container, signal) => mountSettingsPage(ctx, store, container, signal);
+		for (const registration of [mount, { mount }]) {
+			try { ctx.registerSettings(registration); hasSettingsPage = true; break; } catch { /* try the other form */ }
+		}
 	}
 	const openCustomize = () => {
 		if (!hasSettingsPage || !ctx.app || typeof ctx.app.openSettings !== "function") return false;
@@ -1057,7 +1157,7 @@ export function activate(ctx) {
 
 // Pure helpers, exported for the tests in tests/. The app only calls activate.
 export {
-	dayLevel, goalMet, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
+	dayLevel, goalMet, goalLevel, goalText, effectiveShade, GOAL_MAX, GOAL_MARKS, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
 	ACTION_SCALES, TIME_SCALES, timeRanges, weekIndex, weekdayOrder, mergePrefs, normalizePrefs, isShown, accentOf, PREF_OPTIONS, ITEMS, DEFAULT_SHOW,
 	createPrefStore, describeDayLines, settingsGroups, mountSettingsPage,
 };

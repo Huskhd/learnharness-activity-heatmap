@@ -10,15 +10,15 @@ See which days you studied, how much, and how steady you have been, in one page 
 
 - **Year grid:** one square per day, darker for more study. Hover a day, or move to it with the arrow keys, to see what you did. Click it or press Enter to list that day's sessions and jump to them.
 - **Streaks and totals:** current and longest streak, active days, actions, your best day and, if you like, total active time.
-- **Daily goal:** pick 15 to 120 minutes of active time. Days that met it get a dot, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
-- **Shade by time:** colour days by how long you were active instead of how many actions you took.
+- **Daily goal:** set any number of active minutes a day, up to 12 hours. Days that met it can show an outline, the darkest shade, a small dot or nothing, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
+- **Shade by time or goal:** colour days by how long you were active, or by how close each day came to your goal, so days that met it get the full colour.
 - **About you:** facts that grow as you study, such as active time, words written, questions answered and when you tend to study.
 - **Rhythm charts:** activity by weekday and by hour of day.
-- **Make it yours:** choose which tiles, facts and charts show, what the hover card says, the colour (or your own hex colour), how strict the shading is, the first day of the week, and the square shape and size.
+- **Make it yours:** choose which tiles, facts and charts show, what the hover card says, the colour (or any colour from a colour picker), how strict the shading is, the first day of the week, and the square shape and size.
 
 ![The About you facts and rhythm charts](docs/images/about-you.png)
 
-![Days shaded by active time, with a hover card showing the day's breakdown, first and last action, and the daily goal](docs/images/shade-by-time.png)
+![Days shaded by progress to a daily goal, with a hover card showing the day's breakdown, first and last action, and that the goal was met](docs/images/goal-progress.png)
 
 ## Install
 
@@ -40,26 +40,29 @@ Your settings are kept. They live in the plugin's own `data` folder, and LearnHa
 ## Using it
 
 - **Filter:** All, Teaching or Practice sessions, from the buttons in the toolbar.
-- **Shade by:** actions or active time.
-- **Daily goal:** off, or 15 to 120 minutes.
+- **Shade by:** actions, active time or goal progress (Goal shows once you set a daily goal).
 - **Colour:** click a swatch.
 - **Years:** the arrows next to the year step back and forward.
 
-Each of these is remembered between visits.
+Each of these is remembered between visits. The daily goal, how goal days look and your own colour are set in **Settings**.
 
 ## Customize
 
-Click **Customize** in the toolbar, or the settings button next to Activity heatmap in **Settings → Community plugins**. Changes show on the page straight away.
+Click **Customize** in the toolbar, or open **Settings** and pick **Activity heatmap**. Every option has a short line under it saying what it does, and changes show on the page straight away.
 
-![A customized heatmap: violet circles, large squares, a week starting on Sunday and the quick controls hidden](docs/images/customized.png)
+![A customized heatmap: a custom pink colour, large circles, goal days in full colour, a week starting on Sunday and the quick controls hidden](docs/images/customized.png)
 
 | Group | What you can change |
 | --- | --- |
-| **Look** | Colour (nine presets or your own `#rrggbb`), shade by, how strict the shading is, daily goal, session filter, first day of the week, square shape (rounded, square, circle) and size (small, medium, large) |
+| **Look** | Colour (nine presets or any colour from the picker), square shape (rounded, square, circle), size (small, medium, large) and first day of the week |
+| **Shading** | Shade by actions, active time or progress to your daily goal, how quickly squares fill, and which sessions count |
+| **Daily goal** | Minutes a day (0 turns it off, up to 720), and how days that met it look: outline, full colour, small dot or no mark |
 | **Sections** | The quick controls in the toolbar, the stat tiles, legend, About you, each rhythm chart and the explanation at the bottom |
 | **Stat tiles** | Current streak, longest streak, active days, actions, active time, today's goal and best day |
 | **Hover card** | Actions, active time, messages, answers and practice, first and last action, number of sessions, and goal progress |
 | **About you** | Each fact on its own |
+
+![The plugin's settings page: colour swatches and a colour picker, shape, size, shading and daily goal options, each with a short description](docs/images/settings.png)
 
 **Reset to defaults** at the bottom puts everything back. On older versions of LearnHarness that have no plugin settings page, **Customize** opens the same options inside the heatmap page.
 
@@ -79,7 +82,7 @@ An **action** is a message you sent, a question you answered or a practice submi
 | Standard (default) | 1–5, 6–15, 16–30, 31+ | under 15, 15–44, 45–89, 90+ |
 | Demanding | 1–10, 11–30, 31–60, 61+ | under 30, 30–89, 90–179, 180+ |
 
-**Daily goal** is met when a day's active time, in the sessions the filter shows, reaches the goal.
+**Daily goal** is met when a day's active time, in the sessions the filter shows, reaches the goal. When you shade by goal, squares fill in four steps: under a third, a third to two thirds, over two thirds, and goal met.
 
 ## Your data and privacy
 

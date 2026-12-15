@@ -121,7 +121,12 @@ function mount({ prefs = {}, settings = true, failSave = false } = {}) {
 	};
 	// An app with a settings page also has ctx.ui; an older one has neither.
 	if (settings) {
-		ctx.registerSettings = (s) => { settingsMount = s.mount; return () => {}; };
+		// Like LearnHarness: a mount function, or a { rows } schema. Anything else throws.
+		ctx.registerSettings = (s) => {
+			if (typeof s === "function") { settingsMount = s; return () => {}; }
+			if (!s || !Array.isArray(s.rows)) throw new Error("Plugin settings mount must be a function or a valid row schema: rows must be an array");
+			return { update() {}, dispose() {} };
+		};
 		ctx.ui = { mountSettingsRows(container, props) { const h = { props, update(p) { h.props = p; }, dispose() {} }; rowsMounted.push(h); return h; } };
 	}
 	m.activate(ctx);
@@ -143,7 +148,7 @@ test("hidden tiles, facts and sections stay out of the view", async () => {
 	await tick(20);
 	const labels = tileLabels(container);
 	assert.ok(!labels.includes("Longest streak") && !labels.some((l) => l.startsWith("Best day")));
-	assert.ok(labels.includes("Active time in " + year));
+	assert.ok(labels.includes("Active time"));
 	assert.equal(container.querySelector('[data-fact="week"]'), null);
 	assert.ok(container.querySelector('[data-fact="recent"]'));
 	assert.deepEqual([...container.querySelectorAll(".hm-charts .hm-card-title")].map((n) => n.textContent), ["By weekday · " + year]);
@@ -201,16 +206,25 @@ test("the settings page uses the app's rows, groups them, and changes the open v
 	const { ctx, container, saved, cleanup, rowsMounted, openSettingsPage } = mount();
 	await tick(20);
 	const { page, close } = openSettingsPage();
-	assert.deepEqual([...page.querySelectorAll(".hm-settings-title")].map((n) => n.textContent), ["Look", "Sections", "Stat tiles", "Hover card", "About you"]);
+	assert.deepEqual([...page.querySelectorAll(".hm-settings-title")].map((n) => n.textContent),
+		["Look", "Shading", "Daily goal", "Sections", "Stat tiles", "Hover card", "About you"]);
+	const allRows = rowsMounted.flatMap((h) => h.props.rows);
+	assert.deepEqual(allRows.filter((r) => !r.description).map((r) => r.key), [], "every row has a short description");
 	const tiles = rowsMounted.find((h) => h.props.rows.some((r) => r.key === "tile.longest"));
 	await tiles.props.rows.find((r) => r.key === "tile.longest").onChange(false);
 	assert.ok(!tileLabels(container).includes("Longest streak"), "view updated");
 	assert.equal(tiles.props.rows.find((r) => r.key === "tile.longest").value, false, "row shows the saved value");
 	assert.deepEqual(saved.at(-1), { show: { "tile.longest": false } });
-	const look = rowsMounted.find((h) => h.props.rows.some((r) => r.key === "color"));
-	assert.equal(look.props.rows.find((r) => r.key === "customColor").validate("blue"), "Use a six-digit hex colour like #10b981.");
-	await look.props.rows.find((r) => r.key === "customColor").onChange("#FF0000");
+	// The colour picker on the settings page.
+	const picker = page.querySelector('.hm-colour-row input[type="color"]');
+	picker.value = "#ff0000"; picker.dispatchEvent(new window.Event("change"));
+	await tick(5);
 	assert.equal(container.querySelector(".lh-heatmap").style.getPropertyValue("--hm-accent"), "#ff0000");
+	assert.deepEqual(saved.at(-1), { color: "custom", customColor: "#ff0000" });
+	assert.ok(page.querySelector(".hm-swatch-custom").classList.contains("hm-swatch-chosen"));
+	page.querySelector('.hm-colour-row .hm-swatch[aria-label="Blue"]').click();
+	await tick(5);
+	assert.equal(container.querySelector(".lh-heatmap").style.getPropertyValue("--hm-accent"), "#3b82f6");
 	container.querySelector(".hm-customize").click();
 	assert.equal(ctx.app.opened, true, "Customize opens the app's settings page");
 	page.querySelector(".hm-settings-footer button").click();
@@ -274,4 +288,78 @@ test("settings cached by 1.2 give the first paint", () => {
 	assert.equal(store.get().color, "amber");
 	assert.equal(store.get().goal, 45);
 	localStorage.clear();
+});
+
+test("settings are registered as a mount function, the form LearnHarness accepts", () => {
+	const registered = [];
+	const ctx = { registerView() {}, registerAction() {}, placeAction() {}, onAppEvent: () => () => {}, onResync: () => () => {}, app: {},
+		call: async () => ({}), registerSettings: (s) => { registered.push(s); return () => {}; } };
+	m.activate(ctx);
+	assert.equal(registered.length, 1);
+	assert.equal(typeof registered[0], "function");
+});
+
+test("the daily goal takes any whole number of minutes", async () => {
+	const { cleanup, rowsMounted, openSettingsPage, saved, container } = mount({ prefs: { goal: 30 } });
+	await tick(20);
+	openSettingsPage();
+	const goal = rowsMounted.flatMap((h) => h.props.rows).find((r) => r.key === "goal");
+	assert.equal(goal.type, "number");
+	for (const bad of [7.5, -1, 721, NaN]) assert.ok(goal.validate(bad), "rejects " + bad);
+	assert.equal(goal.validate(37), undefined);
+	await goal.onChange(37);
+	assert.deepEqual(saved.at(-1), { goal: 37 });
+	assert.match(container.querySelector(".hm-goal-tile").textContent, /of 37 min · \d+ days? met in/);
+	assert.equal(container.querySelector(".hm-toolbar select"), null, "the goal is set in settings, not the toolbar");
+	cleanup();
+	const data = mkdtempSync(join(tmpdir(), "hm-goal-"));
+	const b = backendIn(data);
+	b.setPrefs({ goal: 37 }); assert.equal(b.getPrefs().goal, 37);
+	b.setPrefs({ goal: 37.5 }); b.setPrefs({ goal: 9999 }); b.setPrefs({ goal: "60" });
+	assert.equal(b.getPrefs().goal, 37, "invalid goals are ignored");
+	assert.equal(m.goalText(45), "45 min"); assert.equal(m.goalText(90), "1 h 30 min"); assert.equal(m.goalText(120), "2 h");
+});
+
+test("days that met the goal can be outlined, filled, dotted or left plain", async () => {
+	// Jan 14 has 20 minutes of active time and 5 actions (shade 1 by actions).
+	const met = async (goalMark) => {
+		const v = mount({ prefs: { goal: 15, goalMark } });
+		await tick(20);
+		const root = v.container.querySelector(".lh-heatmap"), day = cell(v.container, "01-14");
+		const out = { root: [...root.classList].filter((c) => c.startsWith("hm-mark-")), met: day.classList.contains("hm-goal-met"),
+			level: [...day.classList].find((c) => /^hm-l\d$/.test(c)), legend: !!v.container.querySelector(".hm-legend-goal") };
+		v.cleanup();
+		return out;
+	};
+	assert.deepEqual(await met("outline"), { root: ["hm-mark-outline"], met: true, level: "hm-l1", legend: true });
+	assert.deepEqual(await met("fill"), { root: ["hm-mark-fill"], met: true, level: "hm-l4", legend: true });
+	assert.deepEqual(await met("dot"), { root: ["hm-mark-dot"], met: true, level: "hm-l1", legend: true });
+	assert.deepEqual(await met("none"), { root: ["hm-mark-none"], met: true, level: "hm-l1", legend: false });
+});
+
+test("shading by goal fills a square as the day gets closer to the goal", async () => {
+	const MIN = 60000;
+	assert.deepEqual([0, 5, 15, 25, 30, 200].map((min) => m.dayLevel(min ? { total: 1, activeMs: min * MIN } : { total: 0, activeMs: 0 }, "goal", "standard", 30)), [0, 1, 2, 3, 4, 4]);
+	assert.equal(m.dayLevel({ total: 1, activeMs: 50 * MIN }, "goal", "standard", 0), 3, "without a goal it shades by time");
+	const { container, cleanup } = mount({ prefs: { goal: 25, shade: "goal" } });
+	await tick(20);
+	assert.ok(cell(container, "01-14").classList.contains("hm-l3"), "20 of 25 minutes is over two thirds");
+	assert.match(container.querySelector(".hm-legend").textContent, /Progress to your goal/);
+	assert.equal(container.querySelector(".hm-legend-goal"), null);
+	assert.ok(container.querySelector(".lh-heatmap").classList.contains("hm-mark-none"), "no extra mark while shading by goal");
+	cleanup();
+});
+
+test("six tiles sit in two even rows instead of squeezing into one", async () => {
+	const { container, cleanup } = mount({ prefs: { goal: 30 } });
+	await tick(20);
+	const tiles = container.querySelector(".hm-tiles");
+	assert.equal(tiles.children.length, 6);
+	assert.equal(tiles.style.getPropertyValue("--hm-cols"), "3");
+	assert.deepEqual(tileLabels(container), ["Current streak", "Longest streak", "Active days", "Actions", "Today's goal", "Best day"]);
+	cleanup();
+	const five = mount();
+	await tick(20);
+	assert.equal(five.container.querySelector(".hm-tiles").style.getPropertyValue("--hm-cols"), "5");
+	five.cleanup();
 });

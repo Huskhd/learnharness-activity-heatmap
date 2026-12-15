@@ -14,9 +14,13 @@ const MESSAGE = 0, ANSWER = 1, PRACTICE = 2;
 // Display preferences. These lists must match the ones in main.js (a test checks).
 const COLORS = ["emerald", "teal", "blue", "indigo", "violet", "pink", "rose", "orange", "amber", "custom"];
 const FILTERS = ["all", "teach", "practice"];
-const SHADES = ["actions", "time"];
-// Daily goal in minutes of active time; 0 means no goal.
-const GOALS = [0, 15, 30, 45, 60, 90, 120];
+// "goal" shades each day by how close it came to the daily goal.
+const SHADES = ["actions", "time", "goal"];
+// Daily goal in whole minutes of active time; 0 means no goal.
+const GOAL_MAX = 720;
+const isGoal = (value) => Number.isInteger(value) && value >= 0 && value <= GOAL_MAX;
+// How days that met the goal are marked on the grid.
+const GOAL_MARKS = ["outline", "fill", "dot", "none"];
 const SCALES = ["light", "standard", "heavy"];
 const WEEK_STARTS = ["monday", "sunday"];
 const SHAPES = ["rounded", "square", "circle"];
@@ -33,7 +37,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 // Version of the prefs.json layout. Raise it when a field changes meaning, and
 // read older versions here so saved choices carry over.
 const PREFS_VERSION = 2;
-const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0,
+const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0, goalMark: "outline",
 	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", show: {} };
 
 /** Copies the valid fields of `input` over `base`. Unknown fields and values are dropped. */
@@ -44,7 +48,8 @@ function mergePrefs(base, input) {
 	if (typeof input.customColor === "string" && HEX.test(input.customColor)) next.customColor = input.customColor.toLowerCase();
 	if (FILTERS.includes(input.filter)) next.filter = input.filter;
 	if (SHADES.includes(input.shade)) next.shade = input.shade;
-	if (GOALS.includes(input.goal)) next.goal = input.goal;
+	if (isGoal(input.goal)) next.goal = input.goal;
+	if (GOAL_MARKS.includes(input.goalMark)) next.goalMark = input.goalMark;
 	if (SCALES.includes(input.scale)) next.scale = input.scale;
 	if (WEEK_STARTS.includes(input.weekStart)) next.weekStart = input.weekStart;
 	if (SHAPES.includes(input.cellShape)) next.cellShape = input.cellShape;
@@ -139,7 +144,7 @@ exports.classify = classify;
 exports.sessionEvents = sessionEvents;
 exports.normalizePrefs = normalizePrefs;
 exports.PREFS_VERSION = PREFS_VERSION;
-exports.PREF_OPTIONS = { COLORS, FILTERS, SHADES, GOALS, SCALES, WEEK_STARTS, SHAPES, SIZES, SHOW_IDS };
+exports.PREF_OPTIONS = { COLORS, FILTERS, SHADES, GOAL_MAX, GOAL_MARKS, SCALES, WEEK_STARTS, SHAPES, SIZES, SHOW_IDS };
 
 exports.activate = (ctx) => {
 	// Display preferences live in this plugin's own data folder

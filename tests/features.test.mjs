@@ -36,7 +36,7 @@ test("the backend keeps only known shade and goal values", () => {
 	const pick = (p) => ({ color: p.color, filter: p.filter, shade: p.shade, goal: p.goal });
 	assert.deepEqual(pick(handlers.getPrefs()), { color: "emerald", filter: "all", shade: "actions", goal: 0 });
 	handlers.setPrefs({ shade: "time", goal: 45 });
-	handlers.setPrefs({ shade: "loud", goal: 7 });
+	handlers.setPrefs({ shade: "loud", goal: -7 });
 	assert.deepEqual(pick(handlers.getPrefs()), { color: "emerald", filter: "all", shade: "time", goal: 45 });
 });
 
@@ -77,12 +77,7 @@ test("a daily goal marks days that met it and shows in the tooltip", async () =>
 	assert.ok(!cell(container, "01-13").classList.contains("hm-goal-met"));
 	cell(container, "01-13").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
 	assert.equal(container.querySelector(".hm-tooltip").lastChild.textContent, "10 of 30 min goal");
-	assert.match(container.querySelector(".hm-goal-tile").textContent, /Met on 1 day in/);
-	const select = container.querySelector(".hm-select");
-	select.value = "0"; select.dispatchEvent(new window.Event("change"));
-	assert.equal(container.querySelectorAll(".hm-goal-met").length, 0);
-	assert.equal(container.querySelector(".hm-goal-tile"), null);
-	await tick(5);
-	assert.deepEqual(saved, [{ goal: 0 }]);
+	assert.match(container.querySelector(".hm-goal-tile").textContent, /1 day met in/);
+	assert.deepEqual(saved, []);
 	cleanup();
 });
