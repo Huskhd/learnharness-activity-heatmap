@@ -61,14 +61,15 @@
 }
 .lh-heatmap .hm-month, .lh-heatmap .hm-weekday { font-size: 0.6875rem; color: var(--hm-muted); line-height: var(--hm-cell); white-space: nowrap; }
 .lh-heatmap .hm-month { line-height: 1.125rem; }
-.lh-heatmap .hm-cell { width: var(--hm-cell); height: var(--hm-cell); border-radius: 3px; background: var(--hm-empty); }
+.lh-heatmap .hm-cell { width: var(--hm-cell); height: var(--hm-cell); border-radius: 3px; background: var(--hm-fill, var(--hm-empty)); }
 .lh-heatmap .hm-grid .hm-cell { cursor: pointer; }
 .lh-heatmap .hm-grid .hm-cell:hover { outline: 1.5px solid var(--hm-muted); outline-offset: 1px; }
-.lh-heatmap .hm-l1 { background: color-mix(in oklab, var(--hm-accent) 38%, transparent); }
-.lh-heatmap .hm-l2 { background: color-mix(in oklab, var(--hm-accent) 52%, transparent); }
-.lh-heatmap .hm-l3 { background: color-mix(in oklab, var(--hm-accent) 76%, transparent); }
-.lh-heatmap .hm-l4 { background: var(--hm-accent); }
-.lh-heatmap .hm-future { background: var(--hm-soft); }
+/* Each shade is set as --hm-fill so the Random shape can paint it inside a polygon. */
+.lh-heatmap .hm-l1 { --hm-fill: color-mix(in oklab, var(--hm-accent) 38%, transparent); }
+.lh-heatmap .hm-l2 { --hm-fill: color-mix(in oklab, var(--hm-accent) 52%, transparent); }
+.lh-heatmap .hm-l3 { --hm-fill: color-mix(in oklab, var(--hm-accent) 76%, transparent); }
+.lh-heatmap .hm-l4 { --hm-fill: var(--hm-accent); }
+.lh-heatmap .hm-future { --hm-fill: var(--hm-soft); }
 .lh-heatmap .hm-grid .hm-today { outline: 1.5px solid var(--foreground); outline-offset: 1px; }
 .lh-heatmap .hm-grid .hm-selected { outline: 2px solid var(--hm-accent); outline-offset: 1px; }
 .lh-heatmap .hm-legend { display: flex; align-items: center; justify-content: flex-end; gap: var(--hm-gap); margin-top: 0.5rem; font-size: 0.6875rem; color: var(--hm-muted); }
@@ -168,3 +169,59 @@
 .hm-settings .hm-row-input { width: 8rem; }
 .hm-settings .hm-row-number { width: 5.5rem; text-align: right; }
 .hm-settings .hm-row:has(:disabled) { opacity: 0.45; }
+
+/* Random shape: the square stays as an invisible box (so outlines and focus
+   rings still work) and the shade is painted in a polygon on top. */
+.lh-heatmap.hm-shape-random .hm-cell { position: relative; isolation: isolate; border-radius: 0; background: transparent; }
+.lh-heatmap.hm-shape-random .hm-cell::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--hm-fill, var(--hm-empty)); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
+.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met { box-shadow: none; }
+.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met::before { inset: 2px; }
+.lh-heatmap.hm-shape-random.hm-mark-outline .hm-cell.hm-goal-met::after { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--foreground); clip-path: polygon(var(--hm-clip, 0 0, 100% 0, 100% 100%, 0 100%)); }
+.lh-heatmap.hm-shape-random.hm-mark-dot .hm-cell.hm-goal-met::after { z-index: 2; }
+.lh-heatmap .hm-poly-0 { --hm-clip: 50% 4%, 96% 92%, 4% 92%; }
+.lh-heatmap .hm-poly-1 { --hm-clip: 50% 0, 100% 50%, 50% 100%, 0 50%; }
+.lh-heatmap .hm-poly-2 { --hm-clip: 50% 2%, 98% 38%, 80% 96%, 20% 96%, 2% 38%; }
+.lh-heatmap .hm-poly-3 { --hm-clip: 25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%; }
+.lh-heatmap .hm-poly-4 { --hm-clip: 30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%; }
+.lh-heatmap .hm-poly-5 { --hm-clip: 50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%; }
+.lh-heatmap .hm-poly-6 { --hm-clip: 33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%; }
+.lh-heatmap .hm-poly-7 { --hm-clip: 50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%; }
+.lh-heatmap .hm-poly-8 { --hm-clip: 50% 0, 90% 20%, 100% 62%, 75% 100%, 25% 100%, 0 62%, 10% 20%; }
+.lh-heatmap .hm-poly-9 { --hm-clip: 0 0, 60% 0, 100% 50%, 60% 100%, 0 100%, 40% 50%; }
+.lh-heatmap .hm-poly-10 { --hm-clip: 25% 0, 100% 0, 75% 100%, 0 100%; }
+.lh-heatmap .hm-poly-11 { --hm-clip: 4% 8%, 96% 8%, 50% 96%; }
+.lh-heatmap .hm-poly-12 { --hm-clip: 20% 10%, 80% 10%, 100% 90%, 0 90%; }
+
+/* Gradient legend */
+.lh-heatmap .hm-gradient-strip, .hm-settings .hm-gradient-strip { display: inline-block; width: 2.25rem; height: 0.5rem; border-radius: 999px; }
+.lh-heatmap .hm-legend-gradient { margin-left: 0.75rem; }
+
+/* Settings: hidden always wins over the app's display classes. */
+.hm-settings [hidden] { display: none !important; }
+.hm-settings .hm-gradient { border: 1px solid color-mix(in oklab, var(--border) 70%, transparent); border-radius: 0.75rem; }
+.hm-settings .hm-gradient[open] { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+.hm-settings .hm-gradient-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.625rem 0.75rem; cursor: pointer; list-style: none; border-radius: 0.75rem; }
+.hm-settings .hm-gradient-summary::-webkit-details-marker { display: none; }
+.hm-settings .hm-gradient-summary::after { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-left: 0.25rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: 0.6; transition: transform 0.15s; }
+.hm-settings .hm-gradient[open] .hm-gradient-summary::after { transform: rotate(45deg); }
+.hm-settings .hm-gradient-summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.hm-settings .hm-gradient-current { margin-left: auto; font-size: 0.75rem; color: color-mix(in oklab, var(--foreground) 55%, transparent); }
+.hm-settings .hm-gradient-current-on { width: 3rem; height: 0.625rem; border-radius: 999px; }
+.hm-settings .hm-gradient-body { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.25rem 0.75rem 0.875rem; }
+.hm-settings .hm-gradient-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hm-settings .hm-gradient-row.hm-row-off .hm-select { opacity: 0.45; }
+.hm-settings .hm-gradient-presets { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; max-width: 26rem; }
+.hm-settings .hm-gradient-preset { display: inline-flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.625rem 0 0.375rem; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.hm-settings .hm-gradient-preset .hm-gradient-strip { width: 1.25rem; height: 0.75rem; }
+.hm-settings .hm-gradient-preset:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.hm-settings .hm-gradient-preset[aria-pressed="true"] { border-color: var(--foreground); box-shadow: inset 0 0 0 1px var(--foreground); }
+.hm-settings .hm-gradient-preset:focus-visible, .hm-settings .hm-stop-add:focus-visible, .hm-settings .hm-stop-remove:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.hm-settings .hm-gradient-stops { display: flex; align-items: center; gap: 0.625rem; }
+.hm-settings .hm-gradient-stop { position: relative; display: inline-flex; }
+.hm-settings .hm-gradient-stop .hm-swatch { width: 1.5rem; height: 1.5rem; }
+.hm-settings .hm-stop-remove { position: absolute; top: -0.4rem; right: -0.45rem; width: 0.95rem; height: 0.95rem; padding: 0; border: 0; border-radius: 999px; background: var(--foreground); color: var(--background); font: inherit; font-size: 0.65rem; line-height: 0.95rem; cursor: pointer; opacity: 0.75; }
+.hm-settings .hm-stop-remove:hover { opacity: 1; }
+.hm-settings .hm-stop-add { width: 1.5rem; height: 1.5rem; padding: 0; border: 1px dashed color-mix(in oklab, var(--foreground) 45%, transparent); border-radius: 999px; background: transparent; color: inherit; font: inherit; line-height: 1; cursor: pointer; }
+.hm-settings .hm-stop-add:hover { border-style: solid; }
+.hm-settings .hm-settings-ideas { margin: 0; padding: 0.75rem 0.875rem; border-radius: 0.75rem; font-size: 0.8125rem; line-height: 1.45; background: color-mix(in oklab, var(--hm-accent, #10b981) 9%, transparent); color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+.hm-settings .hm-settings-ideas strong { font-weight: 600; color: var(--foreground); }

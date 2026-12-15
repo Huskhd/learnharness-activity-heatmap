@@ -1,24 +1,21 @@
 # Activity heatmap for LearnHarness
 
-See which days you studied, how much, and how steady you have been, in one page inside [LearnHarness](https://github.com/amosblomqvist/learnharness).
+Your study year at a glance, inside [LearnHarness](https://github.com/amosblomqvist/learnharness): which days you studied, how much, and how steady you have been.
 
-![The activity heatmap: a year grid of study days with streak and total tiles above it and a hover card on one day](docs/images/heatmap.png)
+![The activity heatmap with a rainbow gradient from January to December: stat tiles for streaks, actions and today's goal above a year grid, with a hover card on one day](docs/images/hero.png)
+
+**At a glance**
+
+- 🟩 **Year grid** of your study days. Hover a day for the details, click it to jump to its sessions.
+- 🔥 **Streaks, totals and a daily goal** you set in minutes.
+- 🌈 **Gradients and shapes:** Chroma, Sunset and more, your own colours, or Random polygons.
+- 🧠 **About you:** facts and charts that grow as you study.
+- ⚙️ **Everything is optional:** pick what shows, how it looks, and 12-hour or 24-hour times.
+- 🔒 **Stays on your computer.** No network, and it never changes your sessions.
+
+![The same grid with Random shapes and a Sunset gradient running corner to corner](docs/images/random.png)
 
 *Pictures on this page are drawn from the plugin's real output with made-up sample data. Your page uses your app's own theme and fonts.*
-
-## What you get
-
-- **Year grid:** one square per day, darker for more study. Hover a day, or move to it with the arrow keys, to see what you did. Click it or press Enter to list that day's sessions and jump to them.
-- **Streaks and totals:** current and longest streak, active days, actions, your best day and, if you like, total active time.
-- **Daily goal:** set any number of active minutes a day, up to 12 hours. Days that met it can show an outline, the darkest shade, a small dot or nothing, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
-- **Shade by time or goal:** colour days by how long you were active, or by how close each day came to your goal, so days that met it get the full colour.
-- **About you:** facts that grow as you study, such as active time, words written, questions answered and when you tend to study.
-- **Rhythm charts:** activity by weekday and by hour of day.
-- **Make it yours:** choose which tiles, facts and charts show, what the hover card says, the colour (or any colour from a colour picker), how strict the shading is, the first day of the week, and the square shape and size.
-
-![The About you facts and rhythm charts](docs/images/about-you.png)
-
-![Days shaded by progress to a daily goal, with a hover card showing the day's breakdown, first and last action, and that the goal was met](docs/images/goal-progress.png)
 
 ## Install
 
@@ -44,7 +41,29 @@ Your settings are kept. They live in the plugin's own `data` folder, and LearnHa
 - **Colour:** click a swatch.
 - **Years:** the arrows next to the year step back and forward.
 
-Each of these is remembered between visits. The daily goal, how goal days look and your own colour are set in **Settings**.
+Each of these is remembered between visits. The daily goal, gradients, time format and your own colour are set in **Settings**.
+
+
+---
+
+# Deep dive
+
+Everything below is detail. You don't need it to use the plugin.
+
+## Features in detail
+
+- **Year grid:** one square per day, darker for more study. Hover a day, or move to it with the arrow keys, to see what you did. Click it or press Enter to list that day's sessions and jump to them.
+- **Streaks and totals:** current and longest streak, active days, actions, your best day and, if you like, total active time.
+- **Daily goal:** set any number of active minutes a day, up to 12 hours. Days that met it can show an outline, the darkest shade, a small dot or nothing, and a tile shows today's progress. It is off until you set it, and it never sends reminders.
+- **Shade by time or goal:** colour days by how long you were active, or by how close each day came to your goal, so days that met it get the full colour.
+- **Gradients:** blend colours across the grid. Squares still get darker the more you study, so the gradient sets the colour and your activity sets the depth.
+- **Random shapes:** every day gets its own polygon (triangles, stars, crosses, hexagons and more). A day keeps the same shape every time you open the page.
+- **About you:** facts that grow as you study, such as active time, words written, questions answered and when you tend to study.
+- **Rhythm charts:** activity by weekday and by hour of day.
+
+![The About you facts and rhythm charts](docs/images/about-you.png)
+
+![Days shaded by progress to a daily goal, with a hover card showing the day's breakdown, first and last action, and that the goal was met](docs/images/goal-progress.png)
 
 ## Customize
 
@@ -54,13 +73,24 @@ Click **Customize** in the toolbar, or open **Settings** and pick **Activity hea
 
 | Group | What you can change |
 | --- | --- |
-| **Look** | Colour (nine presets or any colour from the picker), square shape (rounded, square, circle), size (small, medium, large) and first day of the week |
+| **Look** | Colour (nine presets or any colour from the picker), gradient, square shape (rounded, square, circle, random), size (small, medium, large), first day of the week, and time format (24-hour or 12-hour) |
 | **Shading** | Shade by actions, active time or progress to your daily goal, how quickly squares fill, and which sessions count |
 | **Daily goal** | Minutes a day (0 turns it off, up to 720), and how days that met it look: outline, full colour, small dot or no mark |
 | **Sections** | The quick controls in the toolbar, the stat tiles, legend, About you, each rhythm chart and the explanation at the bottom |
 | **Stat tiles** | Current streak, longest streak, active days, actions, active time, today's goal and best day |
 | **Hover card** | Actions, active time, messages, answers and practice, first and last action, number of sessions, and goal progress |
-| **About you** | Each fact on its own |
+| **About you** | Each fact on its own. Some only appear once you have the data for them, and their description says when |
+
+### Gradients
+
+**Gradient** opens under **Colour** in Settings.
+
+- **Style:** Off, Chroma (a rainbow from January to December), Sunset, Ocean, Aurora, Ember, or **Your own** with two to four colours you pick.
+- **Direction:** left to right (January to December), top to bottom (across the weekdays), corner to corner, or from the centre out.
+
+With a gradient on, your single colour is still used for the tiles, charts and highlights.
+
+![The Gradient section in Settings: style presets, your own three colours with add and remove buttons, and the direction](docs/images/gradient-settings.png)
 
 ![The plugin's settings page: colour swatches and a colour picker, shape, size, shading and daily goal options, each with a short description](docs/images/settings.png)
 
@@ -68,9 +98,13 @@ Click **Customize** in the toolbar, or open **Settings** and pick **Activity hea
 
 ## How the numbers are worked out
 
-An **action** is a message you sent, a question you answered or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages don't.
+An **action** is a message you sent, a question you asked in the side helper, a question you answered or a practice submission. Answers and submissions from question and problem plugins count too. Dismissed questions, errors and the teacher's own messages don't.
 
-**Active time** is an estimate, not a timer. Within one session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Sessions open at the same time are not counted twice.
+**Active time** is an estimate, not a timer. Within one session, a gap of up to 15 minutes between two actions counts as active, and longer gaps count as breaks. Time spent waiting for the teacher's reply counts too, up to 15 minutes. Sessions open at the same time are not counted twice. Time before your first action and reading time after the last reply aren't counted.
+
+**Times of day** in the hover card, the day list, the rhythm fact and the hour chart follow your time format setting.
+
+**Honest gaps** counts how often you picked "I don't know". LearnHarness only offers that on multiple-choice questions, so the fact appears once you have picked it at least once.
 
 **Streak** means consecutive calendar days with at least one action, in your own time zone.
 

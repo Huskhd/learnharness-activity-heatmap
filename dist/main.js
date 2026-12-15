@@ -37,15 +37,56 @@ const SCALES = [
 	{ key: "heavy", label: "Demanding", hint: "Squares need more activity to fill up" },
 ];
 const WEEK_STARTS = [{ key: "monday", label: "Monday" }, { key: "sunday", label: "Sunday" }];
-const SHAPES = [{ key: "rounded", label: "Rounded" }, { key: "square", label: "Square" }, { key: "circle", label: "Circle" }];
+const SHAPES = [{ key: "rounded", label: "Rounded" }, { key: "square", label: "Square" }, { key: "circle", label: "Circle" }, { key: "random", label: "Random" }];
+/** Polygons for the Random shape, as clip-path points. Each day keeps the same one. */
+const POLYGONS = [
+	"50% 4%, 96% 92%, 4% 92%",
+	"50% 0, 100% 50%, 50% 100%, 0 50%",
+	"50% 2%, 98% 38%, 80% 96%, 20% 96%, 2% 38%",
+	"25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%",
+	"30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%",
+	"50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%",
+	"33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%",
+	"50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%",
+	"50% 0, 90% 20%, 100% 62%, 75% 100%, 25% 100%, 0 62%, 10% 20%",
+	"0 0, 60% 0, 100% 50%, 60% 100%, 0 100%, 40% 50%",
+	"25% 0, 100% 0, 75% 100%, 0 100%",
+	"4% 8%, 96% 8%, 50% 96%",
+	"20% 10%, 80% 10%, 100% 90%, 0 90%",
+];
+/** The polygon for a day: a fixed shuffle of its day number, so it never changes between visits. */
+const polygonOf = (n) => {
+	let h = Math.imul(n ^ 0x5bd1e995, 2654435761) >>> 0;
+	h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
+	return h % POLYGONS.length;
+};
+const CLOCKS = [{ key: "24h", label: "24-hour (14:30)" }, { key: "12h", label: "12-hour (2:30 PM)" }];
+/** Gradients across the grid. Presets may have more stops than your own (two to four). */
+const GRADIENTS = [
+	{ key: "off", label: "Off", stops: null },
+	{ key: "chroma", label: "Chroma", stops: ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899"] },
+	{ key: "sunset", label: "Sunset", stops: ["#f59e0b", "#f43f5e", "#8b5cf6"] },
+	{ key: "ocean", label: "Ocean", stops: ["#22d3ee", "#3b82f6", "#6366f1"] },
+	{ key: "aurora", label: "Aurora", stops: ["#10b981", "#06b6d4", "#8b5cf6"] },
+	{ key: "ember", label: "Ember", stops: ["#facc15", "#f97316", "#dc2626"] },
+	{ key: "custom", label: "Your own", stops: null },
+];
+const DIRECTIONS = [
+	{ key: "months", label: "Left to right", hint: "January to December.", legend: "Jan to Dec" },
+	{ key: "weekdays", label: "Top to bottom", hint: "Changes with the day of the week.", legend: "top to bottom" },
+	{ key: "diagonal", label: "Diagonal", hint: "From the top left corner to the bottom right.", legend: "corner to corner" },
+	{ key: "centre", label: "From the centre", hint: "The middle of the year outwards.", legend: "centre out" },
+];
+const STOPS_MAX = 4;
+const isStops = (value) => Array.isArray(value) && value.length >= 2 && value.length <= STOPS_MAX && value.every((c) => typeof c === "string" && HEX.test(c));
 const SIZES = [{ key: "small", label: "Small" }, { key: "medium", label: "Medium" }, { key: "large", label: "Large" }];
 
 /** Parts of the view the learner can show or hide, grouped as on the settings page. */
 const ITEMS = [
-	{ id: "section.controls", group: "Sections", label: "Toolbar buttons", hint: "Shade by and colour buttons above the heatmap.", on: true },
+	{ id: "section.controls", group: "Sections", label: "Toolbar buttons", hint: "The Shade by and colour buttons above the heatmap.", on: true },
 	{ id: "section.tiles", group: "Sections", label: "Stat tiles", hint: "The row of numbers at the top.", on: true },
 	{ id: "section.legend", group: "Sections", label: "Legend", hint: "What each shade means, under the heatmap.", on: true },
-	{ id: "section.about", group: "Sections", label: "About you", hint: "Facts about how you study.", on: true },
+	{ id: "section.about", group: "Sections", label: "About you", hint: "Facts about how you study. Each one appears once you have the data for it.", on: true },
 	{ id: "section.weekday", group: "Sections", label: "By weekday chart", hint: "Which days of the week you study most.", on: true },
 	{ id: "section.hour", group: "Sections", label: "By hour chart", hint: "Which hours of the day you study most.", on: true },
 	{ id: "section.footnote", group: "Sections", label: "Explanation", hint: "The short note at the bottom of the page.", on: true },
@@ -59,41 +100,46 @@ const ITEMS = [
 	{ id: "hover.actions", group: "Hover card", label: "Actions", hint: "How many things you did that day.", on: true },
 	{ id: "hover.time", group: "Hover card", label: "Active time", hint: "How long you studied that day.", on: true },
 	{ id: "hover.breakdown", group: "Hover card", label: "Breakdown", hint: "For example 4 messages · 2 answers.", on: false },
-	{ id: "hover.span", group: "Hover card", label: "First and last action", hint: "For example From 09:00 to 10:30.", on: false },
+	{ id: "hover.span", group: "Hover card", label: "First and last action", hint: "The time of your first and last action that day.", on: false },
 	{ id: "hover.sessions", group: "Hover card", label: "Sessions", hint: "How many sessions you used that day.", on: false },
 	{ id: "hover.goal", group: "Hover card", label: "Goal progress", hint: "Minutes towards your goal. Shows when a goal is set.", on: true },
-	{ id: "fact.activeTime", group: "About you", label: "Active time", hint: "Total time studied.", on: true },
+	{ id: "fact.activeTime", group: "About you", label: "Active time", hint: "Total time studied. Shows after your first minute.", on: true },
 	{ id: "fact.week", group: "About you", label: "This week", hint: "This week compared with last week.", on: true },
-	{ id: "fact.answers", group: "About you", label: "Questions answered", hint: "With your next milestone.", on: true },
-	{ id: "fact.words", group: "About you", label: "Words written", hint: "Roughly how much you've written.", on: true },
-	{ id: "fact.longest", group: "About you", label: "Longest answer", hint: "Your longest written answer.", on: true },
-	{ id: "fact.graph", group: "About you", label: "Knowledge graph", hint: "How many ideas you've built up.", on: true },
-	{ id: "fact.rhythm", group: "About you", label: "Your rhythm", hint: "When you tend to study.", on: true },
+	{ id: "fact.answers", group: "About you", label: "Questions answered", hint: "Questions from the teacher you answered, with your next milestone.", on: true },
+	{ id: "fact.words", group: "About you", label: "Words written", hint: "Roughly how much you've written in messages, answers and practice.", on: true },
+	{ id: "fact.longest", group: "About you", label: "Longest answer", hint: "Your longest written answer to a question. Shows once one is 20 words or more.", on: true },
+	{ id: "fact.graph", group: "About you", label: "Knowledge graph", hint: "How many ideas are in your graph, across all sessions.", on: true },
+	{ id: "fact.rhythm", group: "About you", label: "Your rhythm", hint: "When you tend to study. Shows after 10 actions.", on: true },
 	{ id: "fact.recent", group: "About you", label: "Last 30 days", hint: "How many of the last 30 days you studied.", on: true },
-	{ id: "fact.record", group: "About you", label: "Streak record", hint: "How close you are to your best streak.", on: true },
-	{ id: "fact.checks", group: "About you", label: "Multiple-choice checks", hint: "How many you got right.", on: true },
-	{ id: "fact.gaps", group: "About you", label: "Honest gaps", hint: "How often you said \u201cI don't know\u201d.", on: true },
+	{ id: "fact.record", group: "About you", label: "Streak record", hint: "How close you are to your best streak. Shows while you're on a streak.", on: true },
+	{ id: "fact.checks", group: "About you", label: "Multiple-choice checks", hint: "Your score on multiple-choice questions. Shows after 3 answers.", on: true },
+	{ id: "fact.gaps", group: "About you", label: "Honest gaps", hint: "Multiple-choice only. How often you picked \u201cI don't know\u201d. Shows once you have.", on: true },
 ];
 const DEFAULT_SHOW = Object.fromEntries(ITEMS.map((item) => [item.id, item.on]));
 const HEX = /^#[0-9a-f]{6}$/i;
 const DEFAULT_PREFS = { color: "emerald", customColor: "#10b981", filter: "all", shade: "actions", goal: 0, goalMark: "outline",
-	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", show: {} };
+	scale: "standard", weekStart: "monday", cellShape: "rounded", cellSize: "medium", clock: "24h",
+	gradient: "off", gradientStops: ["#10b981", "#3b82f6"], gradientDirection: "months", show: {} };
 const keysOf = (list) => list.map((x) => x.key);
 /** Option lists, in the same shape the backend exports, so a test can check they match. */
 const PREF_OPTIONS = {
 	COLORS: [...keysOf(COLORS), "custom"], FILTERS: keysOf(FILTERS), SHADES: keysOf(SHADES), GOAL_MAX, GOAL_MARKS: keysOf(GOAL_MARKS),
-	SCALES: keysOf(SCALES), WEEK_STARTS: keysOf(WEEK_STARTS), SHAPES: keysOf(SHAPES), SIZES: keysOf(SIZES), SHOW_IDS: ITEMS.map((item) => item.id),
+	SCALES: keysOf(SCALES), WEEK_STARTS: keysOf(WEEK_STARTS), SHAPES: keysOf(SHAPES), SIZES: keysOf(SIZES),
+	CLOCKS: keysOf(CLOCKS), GRADIENTS: keysOf(GRADIENTS), DIRECTIONS: keysOf(DIRECTIONS), SHOW_IDS: ITEMS.map((item) => item.id),
 };
 
 /** Copies the valid fields of `input` over `base`, as the backend does. */
 function mergePrefs(base, input) {
 	const next = { ...base, show: { ...base.show } };
+	if (Array.isArray(base.gradientStops)) next.gradientStops = [...base.gradientStops];
 	if (!input || typeof input !== "object") return next;
 	const pick = (field, list) => { if (list.includes(input[field])) next[field] = input[field]; };
 	pick("color", PREF_OPTIONS.COLORS); pick("filter", PREF_OPTIONS.FILTERS); pick("shade", PREF_OPTIONS.SHADES);
 	if (isGoal(input.goal)) next.goal = input.goal;
 	pick("goalMark", PREF_OPTIONS.GOAL_MARKS); pick("scale", PREF_OPTIONS.SCALES); pick("weekStart", PREF_OPTIONS.WEEK_STARTS);
-	pick("cellShape", PREF_OPTIONS.SHAPES); pick("cellSize", PREF_OPTIONS.SIZES);
+	pick("cellShape", PREF_OPTIONS.SHAPES); pick("cellSize", PREF_OPTIONS.SIZES); pick("clock", PREF_OPTIONS.CLOCKS);
+	pick("gradient", PREF_OPTIONS.GRADIENTS); pick("gradientDirection", PREF_OPTIONS.DIRECTIONS);
+	if (isStops(input.gradientStops)) next.gradientStops = input.gradientStops.map((c) => c.toLowerCase());
 	if (typeof input.customColor === "string" && HEX.test(input.customColor)) next.customColor = input.customColor.toLowerCase();
 	if (input.show && typeof input.show === "object" && !Array.isArray(input.show)) {
 		for (const id of PREF_OPTIONS.SHOW_IDS) if (typeof input.show[id] === "boolean") next.show[id] = input.show[id];
@@ -162,16 +208,67 @@ const duration = (ms) => {
 	return Math.floor(minutes / 60) + "h " + pad(minutes % 60) + "m";
 };
 const shortDate = (date) => date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const clock = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+/** A time of day, "14:05" or "2:05 PM". */
+const clock = (ms, format = "24h") => {
+	const d = new Date(ms);
+	if (format !== "12h") return pad(d.getHours()) + ":" + pad(d.getMinutes());
+	return (d.getHours() % 12 || 12) + ":" + pad(d.getMinutes()) + (d.getHours() < 12 ? " AM" : " PM");
+};
+/** An hour on its own: "14:00" or "2 PM". */
+const hourText = (hour, format = "24h") => (format === "12h" ? (hour % 12 || 12) + (hour < 12 ? " AM" : " PM") : pad(hour) + ":00");
+/** One hour as a range: "14:00–14:59" or "2:00–2:59 PM". */
+const hourRange = (hour, format = "24h") => (format === "12h"
+	? (hour % 12 || 12) + ":00–" + (hour % 12 || 12) + ":59 " + (hour < 12 ? "AM" : "PM")
+	: pad(hour) + ":00–" + pad(hour) + ":59");
+/** Short labels under the hour chart, every six hours. */
+const hourAxis = (hour, format = "24h") => (hour % 6 ? "" : format === "12h" ? (hour % 12 || 12) + (hour < 12 ? "a" : "p") : pad(hour));
+
+// Colour maths for gradients: blends in OKLab so the middle of a blend stays bright.
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const fromLinear = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+function hexToLab(hex) {
+	const n = parseInt(hex.slice(1), 16);
+	const r = toLinear((n >> 16 & 255) / 255), g = toLinear((n >> 8 & 255) / 255), b = toLinear((n & 255) / 255);
+	const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+	const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+	const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+	return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function labToHex([L, A, B]) {
+	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+	const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+	return "#" + rgb.map((c) => Math.round(Math.min(1, Math.max(0, fromLinear(c))) * 255).toString(16).padStart(2, "0")).join("");
+}
+/** The colour stops of the chosen gradient, or null when gradients are off. */
+const gradientStopsOf = (prefs) => (prefs.gradient === "custom" ? prefs.gradientStops
+	: ((GRADIENTS.find((g) => g.key === prefs.gradient) || GRADIENTS[0]).stops));
+/** A function from 0..1 to a colour along the stops. */
+function blender(stops) {
+	const labs = stops.map(hexToLab);
+	return (t) => {
+		const x = Math.min(1, Math.max(0, t)) * (labs.length - 1);
+		const i = Math.min(labs.length - 2, Math.floor(x)), f = x - i;
+		return labToHex(labs[i].map((v, k) => v + (labs[i + 1][k] - v) * f));
+	};
+}
+/** Where a square sits along the gradient (0 to 1) for each direction. */
+function gradientPosition(direction, { dayOfYear, yearDays, row, column, columns }) {
+	const across = columns > 1 ? column / (columns - 1) : 0, down = row / 6;
+	if (direction === "weekdays") return down;
+	if (direction === "diagonal") return (across + down) / 2;
+	if (direction === "centre") return Math.min(1, Math.hypot(across * 2 - 1, down * 2 - 1) / Math.SQRT2);
+	return yearDays > 1 ? dayOfYear / (yearDays - 1) : 0;
+}
 const activeText = (ms) => (ms >= 60000 ? "≈ " + duration(ms) + " active" : "under a minute active");
 
 /**
  * Estimated active time. Within one session, the gap between two actions
- * counts when it is 15 minutes or less; longer gaps count as breaks. Spans
+ * counts when it is 15 minutes or less; longer gaps count as breaks. The wait
+ * for the teacher's reply after an action counts too (`waits`). Spans
  * from sessions open at the same time are merged so they are not counted
  * twice. Returns sorted, non-overlapping [start, end] spans in ms.
  */
-function activeSpans(events) {
+function activeSpans(events, waits = []) {
 	const bySession = new Map();
 	for (const event of events) {
 		let times = bySession.get(event[1]);
@@ -186,6 +283,8 @@ function activeSpans(events) {
 			if (gap > 0 && gap <= FOCUS_GAP_MS) spans.push([times[i - 1], times[i]]);
 		}
 	}
+	// Waiting for the teacher's reply after an action (worked out by the backend).
+	for (const wait of waits) if (wait[1] > wait[0]) spans.push([wait[0], wait[1]]);
 	spans.sort((a, b) => a[0] - b[0]);
 	const merged = [];
 	for (const [start, end] of spans) {
@@ -212,7 +311,7 @@ function addActiveTime(spans, days) {
 }
 
 /** Facts about the learner, recomputed from the event rows on every refresh. */
-function computeFacts(events, days, streak, graph, weekStart = "monday") {
+function computeFacts(events, days, streak, graph, weekStart = "monday", waits = [], format = "24h") {
 	const facts = [];
 	if (!events.length) return facts;
 	const sorted = events.slice().sort((a, b) => a[0] - b[0]);
@@ -222,12 +321,12 @@ function computeFacts(events, days, streak, graph, weekStart = "monday") {
 
 	// Active time: the same estimate the heatmap shows per day.
 	let focus = 0, focusWeek = 0;
-	for (const [start, end] of activeSpans(sorted)) {
+	for (const [start, end] of activeSpans(sorted, waits)) {
 		focus += end - start;
 		if (end > weekFrom) focusWeek += end - Math.max(start, weekFrom);
 	}
 	if (focus >= 60000) facts.push({ id: "activeTime", label: "Active time", value: "≈ " + duration(focus),
-		detail: focusWeek >= 60000 && focusWeek < focus ? duration(focusWeek) + " of it this week" : "Time between actions in a session, not counting breaks over 15 minutes" });
+		detail: focusWeek >= 60000 && focusWeek < focus ? duration(focusWeek) + " of it this week" : "Time between actions and waiting for replies, not counting breaks over 15 minutes" });
 
 	// This week against last week.
 	let thisWeek = 0, lastWeek = 0;
@@ -277,7 +376,7 @@ function computeFacts(events, days, streak, graph, weekStart = "monday") {
 		const persona = peakHour >= 5 && peakHour < 9 ? "Early bird" : peakHour < 12 && peakHour >= 9 ? "Morning learner"
 			: peakHour >= 12 && peakHour < 17 ? "Afternoon learner" : peakHour >= 17 && peakHour < 21 ? "Evening learner" : "Night owl";
 		const fullDays = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
-		facts.push({ id: "rhythm", label: "Your rhythm", value: persona, detail: "Most active around " + pad(peakHour) + ":00, and on " + fullDays[peakDay] });
+		facts.push({ id: "rhythm", label: "Your rhythm", value: persona, detail: "Most active around " + hourText(peakHour, format) + ", and on " + fullDays[peakDay] });
 	}
 
 	// Consistency over the last 30 days.
@@ -438,8 +537,12 @@ function aggregateDays(data, filter) {
 		if (at < day.first) day.first = at;
 		if (at > day.last) day.last = at;
 	}
-	addActiveTime(activeSpans(filtered), days);
-	return { days, filtered };
+	const waits = (data.waits || []).filter((wait) => {
+		const session = data.sessions[wait[2]];
+		return session && (filter === "all" || session.kind === filter);
+	});
+	addActiveTime(activeSpans(filtered, waits), days);
+	return { days, filtered, waits };
 }
 
 /** Current and longest runs of consecutive active days. Today not done yet keeps yesterday's run alive. */
@@ -474,6 +577,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 	const applyLook = () => {
 		root.style.setProperty("--hm-accent", accentOf(prefs));
 		for (const shape of SHAPES) root.classList.toggle("hm-shape-" + shape.key, prefs.cellShape === shape.key);
+		root.classList.toggle("hm-gradient-on", Boolean(gradientStopsOf(prefs)));
 		for (const size of SIZES) root.classList.toggle("hm-size-" + size.key, prefs.cellSize === size.key);
 		// Shading by goal already gives met days the darkest shade, so no extra mark.
 		const mark = effectiveShade(prefs) === "goal" ? "none" : prefs.goalMark;
@@ -626,14 +730,17 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 	function render() {
 		syncControls();
 		if (!data) return;
-		const { filter, goal, goalMark, scale, weekStart } = prefs;
+		const { filter, goal, goalMark, scale, weekStart, clock: timeFormat } = prefs;
 		const shade = effectiveShade(prefs);
+		const random = prefs.cellShape === "random";
+		const stops = gradientStopsOf(prefs);
+		const blend = stops ? blender(stops) : null;
 		const shown = (id) => isShown(prefs, id);
 		renderedDay = keyOf(new Date());
 		const hadGridFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".hm-grid"));
 		tooltip.hidden = true;
 		body.replaceChildren();
-		const { days, filtered } = aggregateDays(data, filter);
+		const { days, filtered, waits } = aggregateDays(data, filter);
 		const todayKey = renderedDay;
 		const yearDays = [...days.entries()].filter(([key]) => key.startsWith(year + "-"));
 		const yearTotal = yearDays.reduce((sum, [, day]) => sum + day.total, 0);
@@ -699,6 +806,8 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		});
 		const first = new Date(year, 0, 1);
 		const offset = weekIndex(first, weekStart);
+		const yearLength = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS);
+		const columns = Math.floor((yearLength - 1 + offset) / 7) + 1;
 		const firstKey = keyOf(first), lastKey = keyOf(new Date(year, 11, 31));
 		const inYear = (key) => key && key >= firstKey && key <= lastKey;
 		const tabKey = inYear(focusKey) ? focusKey : inYear(selected) ? selected : inYear(todayKey) ? todayKey : firstKey;
@@ -720,6 +829,9 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const level = met && goalMark === "fill" ? 4 : dayLevel(day, shade, scale, goal);
 			const cell = el("div", "hm-cell hm-l" + level, undefined, grid);
 			if (met) cell.classList.add("hm-goal-met");
+			if (random) cell.classList.add("hm-poly-" + polygonOf(dayNumber(key)));
+			if (blend) cell.style.setProperty("--hm-accent", blend(gradientPosition(prefs.gradientDirection,
+				{ dayOfYear, yearDays: yearLength, row: row - 2, column: column - 2, columns })));
 			cell.style.gridRow = String(row); cell.style.gridColumn = String(column);
 			cell.dataset.key = key;
 			cell.tabIndex = key === tabKey ? 0 : -1;
@@ -739,15 +851,26 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const legend = el("div", "hm-legend", undefined, card);
 			el("span", undefined, shade === "goal" ? "Progress to your goal" : shade === "time" ? "Active time per day" : "Actions per day", legend);
 			const ranges = ["0", ...(shade === "goal" ? GOAL_RANGES : shade === "time" ? timeRanges(TIME_SCALES[scale] || TIME_LEVELS) : levelRanges(ACTION_SCALES[scale] || ACTION_LEVELS))];
+			const legendCell = (item, className, n) => {
+				const swatch = el("span", "hm-cell " + className, undefined, item);
+				swatch.setAttribute("aria-hidden", "true");
+				if (random) swatch.classList.add("hm-poly-" + (n * 3) % POLYGONS.length);
+				if (blend) swatch.style.setProperty("--hm-accent", blend(0.5));
+			};
 			for (let level = 0; level <= 4; level++) {
 				const item = el("span", "hm-legend-item", undefined, legend);
-				el("span", "hm-cell hm-l" + level, undefined, item).setAttribute("aria-hidden", "true");
+				legendCell(item, "hm-l" + level, level);
 				el("span", undefined, ranges[level], item);
 			}
 			if (goal && goalMark !== "none" && shade !== "goal") {
 				const item = el("span", "hm-legend-item hm-legend-goal", undefined, legend);
-				el("span", "hm-cell hm-goal-met " + (goalMark === "fill" ? "hm-l4" : "hm-l2"), undefined, item).setAttribute("aria-hidden", "true");
+				legendCell(item, "hm-goal-met " + (goalMark === "fill" ? "hm-l4" : "hm-l2"), 5);
 				el("span", undefined, "goal met", item);
+			}
+			if (stops) {
+				const item = el("span", "hm-legend-item hm-legend-gradient", undefined, legend);
+				el("span", "hm-gradient-strip", undefined, item).style.background = "linear-gradient(90deg, " + stops.join(", ") + ")";
+				el("span", undefined, (DIRECTIONS.find((d) => d.key === prefs.gradientDirection) || DIRECTIONS[0]).legend, item);
 			}
 		}
 
@@ -799,7 +922,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 				const parts = day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean);
 				el("p", "hm-muted", parts.join(" · "), detail);
 				el("p", "hm-muted", activeText(day.activeMs).replace(/^./, (c) => c.toUpperCase())
-					+ (day.last > day.first ? " · first action " + clock(day.first) + ", last " + clock(day.last) : " · at " + clock(day.first))
+					+ (day.last > day.first ? " · first action " + clock(day.first, timeFormat) + ", last " + clock(day.last, timeFormat) : " · at " + clock(day.first, timeFormat))
 					+ (goal ? (goalMet(day, goal) ? " · daily goal met" : " · " + minutes(day.activeMs) + " of " + goalText(goal) + " goal") : ""), detail);
 				const list = el("div", "hm-sessions", undefined, detail);
 				for (const [sessionIndex, count] of [...day.sessions.entries()].sort((a, b) => b[1] - a[1])) {
@@ -814,7 +937,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		}
 
 		// Facts about the learner (all time, for the chosen session type)
-		const facts = shown("section.about") ? computeFacts(filtered, days, streak, data.graph, weekStart).filter((fact) => shown("fact." + fact.id)) : [];
+		const facts = shown("section.about") ? computeFacts(filtered, days, streak, data.graph, weekStart, waits, timeFormat).filter((fact) => shown("fact." + fact.id)) : [];
 		if (facts.length) {
 			const about = el("section", "hm-about", undefined, body);
 			const heading = el("div", "hm-about-head", undefined, about);
@@ -844,11 +967,11 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 			const charts = el("div", "hm-charts", undefined, body);
 			if (!(shown("section.weekday") && shown("section.hour"))) charts.classList.add("hm-charts-single");
 			if (shown("section.weekday")) bars(charts, "By weekday · " + year, dayNames, weekdayTotals, (i, n) => dayNames[i] + ": " + plural(n, ["action", "actions"]));
-			if (shown("section.hour")) bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => (hour % 6 === 0 ? pad(hour) : "")), hourTotals,
-				(hour, n) => pad(hour) + ":00–" + pad(hour) + ":59: " + plural(n, ["action", "actions"]));
+			if (shown("section.hour")) bars(charts, "By hour of day · " + year, hourTotals.map((_, hour) => hourAxis(hour, timeFormat)), hourTotals,
+				(hour, n) => hourRange(hour, timeFormat) + ": " + plural(n, ["action", "actions"]));
 		}
 
-		if (shown("section.footnote")) el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts (or fixed minutes when shading by time), so they mean the same in every year. The daily goal counts active time in the sessions shown. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, longer gaps count as breaks. Customize changes what shows here.", body);
+		if (shown("section.footnote")) el("p", "hm-footnote", "An action is a message you sent, a question you answered, or a practice submission. Shades use fixed counts (or fixed minutes when shading by time), so they mean the same in every year. The daily goal counts active time in the sessions shown. Active time is estimated: within a session, gaps of up to 15 minutes between actions count, and so does waiting for the teacher's reply. Longer gaps count as breaks. Customize changes what shows here.", body);
 	}
 
 	function showSaveState(failed) {
@@ -941,7 +1064,8 @@ function describeDayLines(day, key, todayKey, prefs) {
 	const head = [shown("hover.actions") ? plural(day.total, ["action", "actions"]) : null, shown("hover.time") ? activeText(day.activeMs) : null].filter(Boolean);
 	if (head.length) lines.push(head.join(" · "));
 	if (shown("hover.breakdown")) lines.push(day.types.map((n, i) => (n ? plural(n, TYPE_NAMES[i]) : null)).filter(Boolean).join(" · "));
-	if (shown("hover.span")) lines.push(day.last > day.first ? "From " + clock(day.first) + " to " + clock(day.last) : "At " + clock(day.first));
+	const time = (ms) => clock(ms, prefs.clock);
+	if (shown("hover.span")) lines.push(day.last > day.first ? "From " + time(day.first) + " to " + time(day.last) : "At " + time(day.first));
 	if (shown("hover.sessions")) lines.push("In " + plural(day.sessions.size, ["session", "sessions"]));
 	if (prefs.goal && shown("hover.goal")) lines.push(goalMet(day, prefs.goal) ? "Daily goal met" : minutes(day.activeMs) + " of " + goalText(prefs.goal) + " goal");
 	return lines;
@@ -956,11 +1080,14 @@ function settingsGroups(prefs, store) {
 	const groups = [
 		{ title: "Look", colour: true, rows: [
 			{ key: "cellShape", type: "dropdown", label: "Square shape", value: prefs.cellShape, options: options(SHAPES),
-				description: "Rounded, sharp or round squares.", onChange: (value) => save({ cellShape: value }) },
+				description: prefs.cellShape === "random" ? "Each day gets its own polygon, from triangles to stars. It stays the same every visit."
+					: "Rounded, sharp or round squares, or Random for a different polygon on each day.", onChange: (value) => save({ cellShape: value }) },
 			{ key: "cellSize", type: "dropdown", label: "Square size", value: prefs.cellSize, options: options(SIZES),
 				description: "Bigger squares are easier to see. The year may need scrolling.", onChange: (value) => save({ cellSize: value }) },
 			{ key: "weekStart", type: "dropdown", label: "Weeks start on", value: prefs.weekStart, options: options(WEEK_STARTS),
 				description: "The top row of the heatmap.", onChange: (value) => save({ weekStart: value }) },
+			{ key: "clock", type: "dropdown", label: "Time format", value: prefs.clock, options: options(CLOCKS),
+				description: "How times of day are written everywhere in the heatmap.", onChange: (value) => save({ clock: value }) },
 		] },
 		{ title: "Shading", rows: [
 			{ key: "shade", type: "dropdown", label: "Shade squares by", value: prefs.shade,
@@ -1007,7 +1134,7 @@ function colourRow(container, store) {
 	row.dataset.pluginSetting = "color";
 	const text = el("span", "hm-colour-text min-w-0", undefined, row);
 	el("span", ROW_LABEL_CLASS, "Colour", text);
-	el("span", ROW_HINT_CLASS, "Pick one, or choose any colour with the last circle.", text);
+	const hint = el("span", ROW_HINT_CLASS, undefined, text);
 	const error = el("span", "hm-colour-error block text-xs text-destructive", undefined, text); error.hidden = true; error.setAttribute("role", "alert");
 	const picks = el("div", "hm-swatches hm-colour-picks", undefined, row);
 	picks.setAttribute("role", "group"); picks.setAttribute("aria-label", "Heatmap colour");
@@ -1028,6 +1155,8 @@ function colourRow(container, store) {
 	input.addEventListener("input", () => { custom.style.setProperty("--hm-pick", input.value); });
 	input.addEventListener("change", () => { if (HEX.test(input.value)) save({ customColor: input.value.toLowerCase(), color: "custom" }); });
 	const sync = (prefs) => {
+		hint.textContent = gradientStopsOf(prefs) ? "Used for the tiles and charts. The squares use your gradient."
+			: "Pick one, or choose any colour with the last circle.";
 		for (const [key, b] of buttons) b.setAttribute("aria-pressed", String(key === prefs.color));
 		const chosen = prefs.color === "custom";
 		custom.classList.toggle("hm-swatch-chosen", chosen);
@@ -1036,6 +1165,107 @@ function colourRow(container, store) {
 	};
 	sync(store.get());
 	return { sync, dispose() { row.remove(); } };
+}
+
+/** One colour circle with a colour picker inside. */
+function pickerCircle(parent, value, label, onPick) {
+	const circle = el("label", "hm-swatch hm-swatch-custom hm-swatch-chosen", undefined, parent);
+	circle.title = label;
+	circle.style.setProperty("--hm-pick", value);
+	const input = el("input", "hm-colour-input", undefined, circle);
+	input.type = "color"; input.value = value; input.setAttribute("aria-label", label);
+	input.addEventListener("input", () => { circle.style.setProperty("--hm-pick", input.value); });
+	input.addEventListener("change", () => { if (HEX.test(input.value)) onPick(input.value.toLowerCase()); });
+	return circle;
+}
+
+/**
+ * Gradient options, in a section that opens under the colour row: presets,
+ * your own two to four colours, and which way the colours run.
+ */
+function gradientSection(container, store) {
+	const box = el("details", "hm-gradient", undefined, container);
+	box.dataset.pluginSetting = "gradient";
+	const summary = el("summary", "hm-gradient-summary", undefined, box);
+	const text = el("span", "hm-colour-text min-w-0", undefined, summary);
+	el("span", ROW_LABEL_CLASS, "Gradient", text);
+	el("span", ROW_HINT_CLASS, "Blend colours across the heatmap. Squares still get darker the more you study.", text);
+	const current = el("span", "hm-gradient-current", undefined, summary);
+	const inner = el("div", "hm-gradient-body", undefined, box);
+	const error = el("span", "hm-colour-error block text-xs text-destructive", undefined, inner); error.hidden = true; error.setAttribute("role", "alert");
+	const save = async (patch) => {
+		error.hidden = true;
+		if (!(await store.set(patch))) { error.textContent = "Couldn't save this gradient. Try again."; error.hidden = false; }
+	};
+
+	const line = (label, hintText) => {
+		const row = el("div", ROW_CLASS + " hm-gradient-row", undefined, inner);
+		const words = el("span", "hm-colour-text min-w-0", undefined, row);
+		el("span", ROW_LABEL_CLASS, label, words);
+		const hint = el("span", ROW_HINT_CLASS, hintText, words);
+		return { row, hint };
+	};
+	const styleRow = line("Style", "Off uses your single colour.");
+	const presets = el("div", "hm-gradient-presets", undefined, styleRow.row);
+	presets.setAttribute("role", "group"); presets.setAttribute("aria-label", "Gradient style");
+	const presetButtons = GRADIENTS.map((g) => {
+		const b = el("button", "hm-gradient-preset", undefined, presets); b.type = "button";
+		const strip = el("span", "hm-gradient-strip", undefined, b);
+		if (g.stops) strip.style.background = "linear-gradient(90deg, " + g.stops.join(", ") + ")";
+		el("span", undefined, g.label, b);
+		b.addEventListener("click", () => save({ gradient: g.key }));
+		return [g, b, strip];
+	});
+
+	const coloursRow = line("Your colours", "Two to four colours, blended in order.");
+	const stopsBox = el("div", "hm-gradient-stops", undefined, coloursRow.row);
+
+	const directionRow = line("Direction", "");
+	const direction = el("select", "hm-select", undefined, directionRow.row);
+	direction.setAttribute("aria-label", "Gradient direction");
+	for (const d of DIRECTIONS) el("option", undefined, d.label, direction).value = d.key;
+	direction.addEventListener("change", () => save({ gradientDirection: direction.value }));
+
+	let openedOnce = false;
+	const sync = (prefs) => {
+		const stops = gradientStopsOf(prefs);
+		if (!openedOnce) { box.open = Boolean(stops); openedOnce = true; }
+		current.style.background = stops ? "linear-gradient(90deg, " + stops.join(", ") + ")" : "";
+		current.textContent = stops ? "" : "Off";
+		current.classList.toggle("hm-gradient-current-on", Boolean(stops));
+		for (const [g, b, strip] of presetButtons) {
+			b.setAttribute("aria-pressed", String(g.key === prefs.gradient));
+			if (g.key === "off") strip.style.background = accentOf(prefs);
+			if (g.key === "custom") strip.style.background = "linear-gradient(90deg, " + prefs.gradientStops.join(", ") + ")";
+		}
+		coloursRow.row.hidden = prefs.gradient !== "custom";
+		stopsBox.replaceChildren();
+		prefs.gradientStops.forEach((colour, i) => {
+			const wrap = el("span", "hm-gradient-stop", undefined, stopsBox);
+			pickerCircle(wrap, colour, "Colour " + (i + 1) + " of your gradient", (value) => {
+				const next = [...store.get().gradientStops]; next[i] = value; save({ gradientStops: next });
+			});
+			if (prefs.gradientStops.length > 2) {
+				const remove = el("button", "hm-stop-remove", "×", wrap); remove.type = "button";
+				remove.setAttribute("aria-label", "Remove colour " + (i + 1));
+				remove.addEventListener("click", () => save({ gradientStops: store.get().gradientStops.filter((_, k) => k !== i) }));
+			}
+		});
+		if (prefs.gradientStops.length < STOPS_MAX) {
+			const add = el("button", "hm-stop-add", "+", stopsBox); add.type = "button";
+			add.setAttribute("aria-label", "Add a colour"); add.title = "Add a colour";
+			add.addEventListener("click", () => {
+				const list = store.get().gradientStops;
+				save({ gradientStops: [...list, list[list.length - 1]] });
+			});
+		}
+		direction.value = prefs.gradientDirection;
+		direction.disabled = !stops;
+		directionRow.row.classList.toggle("hm-row-off", !stops);
+		directionRow.hint.textContent = stops ? (DIRECTIONS.find((d) => d.key === prefs.gradientDirection) || DIRECTIONS[0]).hint : "Turn on a gradient to choose this.";
+	};
+	sync(store.get());
+	return { sync, dispose() { box.remove(); } };
 }
 
 /**
@@ -1048,12 +1278,12 @@ function mountSettingsPage(ctx, store, container, signal) {
 	// Reading ctx.ui throws when the app has no UI host, so check carefully.
 	let native = false;
 	try { native = !!ctx.ui && typeof ctx.ui.mountSettingsRows === "function"; } catch { native = false; }
-	let colour = null;
+	let colour = null, gradient = null;
 	const handles = settingsGroups(store.get(), store).map((group) => {
 		const section = el("section", "hm-settings-group", undefined, root);
 		el("h3", "hm-settings-title", group.title, section);
 		const rows = el("div", "hm-settings-rows", undefined, section);
-		if (group.colour) colour = colourRow(rows, store);
+		if (group.colour) { colour = colourRow(rows, store); gradient = gradientSection(rows, store); }
 		const slot = el("div", undefined, undefined, rows);
 		if (native) {
 			try { return ctx.ui.mountSettingsRows(slot, { rows: group.rows }, { signal }); } catch { /* fall back below */ }
@@ -1064,15 +1294,20 @@ function mountSettingsPage(ctx, store, container, signal) {
 	const reset = el("button", "hm-btn", "Reset to defaults", footer); reset.type = "button";
 	el("span", "hm-settings-hint text-xs text-muted-foreground", "Puts every option above back to how it started.", footer);
 	reset.addEventListener("click", () => { store.reset(); });
+	const ideas = el("p", "hm-settings-ideas", undefined, root);
+	el("strong", undefined, "Have an idea for this plugin? ", ideas);
+	el("span", undefined, "Ping @Husk HD in the official LearnHarness Discord and it might show up in a future update.", ideas);
 	const off = store.subscribe((prefs) => {
 		if (signal.aborted) return;
 		if (colour) colour.sync(prefs);
+		if (gradient) gradient.sync(prefs);
 		settingsGroups(prefs, store).forEach((group, i) => handles[i] && handles[i].update({ rows: group.rows }));
 	});
 	const teardown = () => {
 		off();
 		for (const handle of handles) { try { handle.dispose(); } catch { /* already gone */ } }
 		if (colour) colour.dispose();
+		if (gradient) gradient.dispose();
 		root.remove();
 	};
 	if (signal.aborted) teardown(); else signal.addEventListener("abort", teardown, { once: true });
@@ -1160,4 +1395,5 @@ export {
 	dayLevel, goalMet, goalLevel, goalText, effectiveShade, GOAL_MAX, GOAL_MARKS, TIME_LEVELS, activeSpans, addActiveTime, aggregateDays, computeFacts, streaksOf, levelOf, levelRanges, ACTION_LEVELS, keyOf, dayNumber,
 	ACTION_SCALES, TIME_SCALES, timeRanges, weekIndex, weekdayOrder, mergePrefs, normalizePrefs, isShown, accentOf, PREF_OPTIONS, ITEMS, DEFAULT_SHOW,
 	createPrefStore, describeDayLines, settingsGroups, mountSettingsPage,
+	clock, hourText, hourRange, hourAxis, blender, gradientPosition, gradientStopsOf, polygonOf, POLYGONS, GRADIENTS, DIRECTIONS, CLOCKS,
 };
