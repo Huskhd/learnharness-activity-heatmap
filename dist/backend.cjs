@@ -13,6 +13,9 @@ const path = require("node:path");
 const MESSAGE = 0, ANSWER = 1, PRACTICE = 2;
 const COLORS = ["emerald", "blue", "violet", "amber", "rose"];
 const FILTERS = ["all", "teach", "practice"];
+const SHADES = ["actions", "time"];
+// Daily goal in minutes of active time; 0 means no goal.
+const GOALS = [0, 15, 30, 45, 60, 90, 120];
 
 const words = (text) => {
 	if (typeof text !== "string") return 0;
@@ -107,6 +110,8 @@ exports.activate = (ctx) => {
 		return {
 			color: COLORS.includes(saved.color) ? saved.color : "emerald",
 			filter: FILTERS.includes(saved.filter) ? saved.filter : "all",
+			shade: SHADES.includes(saved.shade) ? saved.shade : "actions",
+			goal: GOALS.includes(saved.goal) ? saved.goal : 0,
 		};
 	};
 	ctx.handle("getPrefs", () => readPrefs());
@@ -115,6 +120,8 @@ exports.activate = (ctx) => {
 		if (input && typeof input === "object") {
 			if (COLORS.includes(input.color)) next.color = input.color;
 			if (FILTERS.includes(input.filter)) next.filter = input.filter;
+			if (SHADES.includes(input.shade)) next.shade = input.shade;
+			if (GOALS.includes(input.goal)) next.goal = input.goal;
 		}
 		fs.mkdirSync(ctx.dataDirectory, { recursive: true });
 		const temp = prefsFile + ".tmp";
