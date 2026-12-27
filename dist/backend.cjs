@@ -14,7 +14,7 @@ const MESSAGE = 0, ANSWER = 1, PRACTICE = 2;
 const HEX = /^#[0-9a-f]{6}$/i;
 // Display preferences. These lists must match the ones in main.js (a test checks).
 const COLORS = ["emerald", "teal", "blue", "indigo", "violet", "pink", "rose", "orange", "amber", "custom"];
-const FILTERS = ["all", "teach", "practice"];
+const FILTERS = ["all", "teach", "practice", "other"];
 // "goal" shades each day by how close it came to the daily goal.
 const SHADES = ["actions", "time", "goal"];
 // Daily goal in whole minutes of active time; 0 means no goal.
@@ -199,6 +199,13 @@ function replyWaits(record, events, index) {
 	}
 	return waits;
 }
+/**
+ * The session type shown to the learner. Sessions of a kind added by another
+ * plugin ("<pluginId>:<kind>") are "other": the app doesn't say whether such a
+ * kind teaches or practises. A session saved without a kind is a teaching one.
+ */
+const sessionType = (kind) => (kind === undefined || kind === null || kind === "teach" ? "teach" : kind === "practice" ? "practice" : "other");
+exports.sessionType = sessionType;
 exports.classify = classify;
 exports.sessionEvents = sessionEvents;
 exports.replyWaits = replyWaits;
@@ -243,6 +250,12 @@ exports.activate = (ctx) => {
 	// Each session's rows are kept until that session changes, so a reload after a turn
 	// re-reads only the session that changed instead of every saved session.
 	const cache = new Map();
+	// Side helper questions and some later writes leave the session's updatedAt and
+	// message count as they were, so the app's own notices also drop its kept rows.
+	const CHANGED = ["side-chats-changed", "turn-settled", "record-changed"];
+	if (ctx.events && typeof ctx.events.on === "function") {
+		ctx.events.on((event) => { if (event && CHANGED.includes(event.type)) cache.delete(event.chatId); });
+	}
 	let graphCache = null, graphStamp = "", graphAt = 0;
 	ctx.handle("activity", () => {
 		const sessions = [];
@@ -270,7 +283,7 @@ exports.activate = (ctx) => {
 			sessions.push({
 				id: summary.id,
 				title: summary.title || "Untitled session",
-				kind: summary.kind === "practice" ? "practice" : "teach",
+				kind: sessionType(summary.kind),
 				count: entry.rows.length,
 			});
 		}

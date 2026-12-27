@@ -2,10 +2,11 @@
   "apiVersion": 1,
   "id": "activity-heatmap",
   "name": "Activity heatmap",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "minAppVersion": "0.6.0",
   "description": "A year-at-a-glance map of the days you studied, how intensely, and your streaks. Reads your sessions; never changes them.",
   "author": "Huskhd",
+  "icon": "grid-3x3",
   "main": "main.js",
   "backend": "backend.cjs",
   "styles": "styles.css"

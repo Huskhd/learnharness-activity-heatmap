@@ -15,6 +15,8 @@ const FILTERS = [
 	{ key: "all", label: "All" },
 	{ key: "teach", label: "Teaching" },
 	{ key: "practice", label: "Practice" },
+	// Sessions of a kind added by another plugin.
+	{ key: "other", label: "Other" },
 ];
 const SHADES = [
 	{ key: "actions", label: "Actions" },
@@ -692,7 +694,11 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		yearLabel.textContent = String(year);
 		next.disabled = year >= new Date().getFullYear();
 		quick.hidden = !isShown(prefs, "section.controls");
-		for (const [key, b] of segmentButtons) b.setAttribute("aria-pressed", String(key === prefs.filter));
+		for (const [key, b] of segmentButtons) {
+			b.setAttribute("aria-pressed", String(key === prefs.filter));
+			// Most learners have no sessions from other plugins, so Other appears only when it is useful.
+			if (key === "other") b.hidden = prefs.filter !== "other" && !(data && data.sessions.some((session) => session.kind === "other"));
+		}
 		for (const [key, b] of swatchButtons) b.setAttribute("aria-pressed", String(key === prefs.color));
 		customSwatch.hidden = prefs.color !== "custom";
 		customSwatch.style.background = prefs.customColor;
@@ -956,7 +962,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 				for (const [sessionIndex, count] of [...day.sessions.entries()].sort((a, b) => b[1] - a[1])) {
 					const session = data.sessions[sessionIndex];
 					const row = el("button", "hm-session", undefined, list); row.type = "button";
-					el("span", "hm-session-kind", session.kind === "practice" ? "Practice" : "Teaching", row);
+					el("span", "hm-session-kind", (FILTERS.find((f) => f.key === session.kind) || FILTERS[1]).label, row);
 					el("span", "hm-session-title", session.title, row);
 					el("span", "hm-session-count", plural(count, ["action", "actions"]), row);
 					row.addEventListener("click", () => ctx.app.openSession(session.id));
@@ -1060,7 +1066,7 @@ function mountHeatmap(ctx, container, signal, store, openCustomize) {
 		clearTimeout(reloadTimer);
 		reloadTimer = setTimeout(() => { reloadTimer = null; load(); }, Math.max(0, Math.min(1500, firstNotice + 5000 - now)));
 	};
-	const RELOAD_ON = ["turn-settled", "chats-changed", "record-changed", "activity-changed"];
+	const RELOAD_ON = ["turn-settled", "chats-changed", "record-changed", "side-chats-changed", "activity-changed"];
 	const offEvent = ctx.onAppEvent((event) => { if (event && RELOAD_ON.includes(event.type)) scheduleReload(); });
 	const offResync = ctx.onResync(scheduleReload);
 
@@ -1138,7 +1144,7 @@ function settingsGroups(prefs, store) {
 				onChange: (value) => save({ scale: value }) },
 			{ key: "filter", type: "dropdown", label: "Sessions counted", value: prefs.filter,
 				options: options(FILTERS).map((o) => (o.value === "all" ? { ...o, label: "All sessions" } : o)),
-				description: "Count everything, or only teaching or practice.", onChange: (value) => save({ filter: value }) },
+				description: "Count everything, or one type. Other is sessions of a kind another plugin adds.", onChange: (value) => save({ filter: value }) },
 		] },
 		{ title: "Daily goal", rows: [
 			{ key: "goal", type: "number", label: "Minutes a day", value: prefs.goal, min: 0, max: GOAL_MAX, step: 1,
@@ -1497,7 +1503,8 @@ export function activate(ctx) {
 		name: "Activity",
 		mount: (container, signal) => mountHeatmap(ctx, container, signal, store, openCustomize),
 	});
-	ctx.registerAction({ id: "open", name: "Activity heatmap", icon: ICON, run: () => ctx.app.openView("heatmap") });
+	// Listed in the app's Keyboard settings with no key set, so it can't clash with another shortcut.
+	ctx.registerAction({ id: "open", name: "Activity heatmap", icon: ICON, shortcut: { scope: "app" }, run: () => ctx.app.openView("heatmap") });
 	ctx.placeAction({ id: "sidebar-open", actionId: "open", location: "sidebar" });
 	ctx.placeAction({ id: "graph-open", actionId: "open", location: "graph" });
 }

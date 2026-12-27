@@ -14,7 +14,7 @@ A study activity heatmap for [LearnHarness](https://github.com/amosblomqvist/lea
 | Daily goal | A target in active minutes per day, with today's progress and the days that met it |
 | About you | All-time facts such as study rhythm, words written and multiple-choice score |
 | Rhythm charts | Activity by weekday and by hour of day |
-| Filters and shading | Teaching or practice sessions only, shaded by actions, active time or goal progress |
+| Filters and shading | One session type only, shaded by actions, active time or goal progress |
 | Customization | Colours, gradients, square shape and size, week start, 12-hour or 24-hour time, and which sections show |
 | Privacy | Runs locally, makes no network requests and never changes your sessions |
 
@@ -87,7 +87,7 @@ Hover a day to see its date and the lines you chose:
 
 ### Day details
 
-Click a day, or press Enter on it, to open a panel under the grid with the full breakdown, active time, first and last action, goal progress, and every session you used that day, busiest first, marked Teaching or Practice. Click a session to open it. Click the day again to close the panel.
+Click a day, or press Enter on it, to open a panel under the grid with the full breakdown, active time, first and last action, goal progress, and every session you used that day, busiest first, marked Teaching, Practice or Other. Click a session to open it. Click the day again to close the panel.
 
 ## Stat tiles
 
@@ -129,10 +129,12 @@ Two bar charts for the year shown: **By weekday** and **By hour of day**. Hover 
 
 ## Toolbar
 
-- **Filter:** All, Teaching or Practice sessions. Changes every number on the page except the knowledge graph.
+- **Filter:** All, Teaching or Practice sessions. **Other** appears once you have sessions of a kind added by another plugin. Changes every number on the page except the knowledge graph.
 - **Shade by:** Actions, Time (active minutes) or Goal (progress to your daily goal). Goal shows once you set a goal.
 - **Colour:** nine swatches, plus your own colour once you pick one in Settings.
 - **Customize:** opens the plugin's settings.
+
+To open the page from the keyboard, set a key for **Activity heatmap** in the app's Keyboard settings. It has none until you choose one.
 
 The filter, shading and colour can also be hidden from the toolbar and changed only in Settings.
 
@@ -152,7 +154,7 @@ Open **Customize** in the toolbar, or **Settings** and pick **Activity heatmap**
 | | Time format | 24-hour (14:30), 12-hour (2:30 PM) |
 | **Shading** | Shade squares by | Actions, Active time, Progress to daily goal |
 | | How quickly squares fill | Standard, Gentle, Demanding |
-| | Sessions counted | All sessions, Teaching, Practice |
+| | Sessions counted | All sessions, Teaching, Practice, Other |
 | **Daily goal** | Minutes a day | 0 (off) up to 720 |
 | | Days that met it | Outline, Full colour, Small dot, No mark |
 | **Sections** | Show or hide | Toolbar buttons, stat tiles, legend, About you, each rhythm chart and the explanation |
